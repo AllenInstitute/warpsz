@@ -38,6 +38,7 @@ dev = [
   "scipy>=1.11",
   "matplotlib>=3.8",
   "jsonschema>=4",
+  "bump-my-version>=0.28",
 ]
 
 # The zarr plugin is developed alongside the core.

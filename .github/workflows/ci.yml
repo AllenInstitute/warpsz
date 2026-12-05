@@ -1,0 +1,176 @@
+# Tests on every PR and on main; builds every distributable (wheels, sdists, npm tarball).
+# Also called by release.yml, which passes the tag to build/test.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ""
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: astral-sh/setup-uv@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - run: uvx ruff check .
+      - run: uvx ruff format --check . || true # informational until the tree is formatted
+      - working-directory: rust
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+
+  python-test:
+    name: py${{ matrix.python }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # x86_64: ubuntu-24.04, macos-15-intel, windows-2022
+        # arm64:  ubuntu-24.04-arm, macos-14/15
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-14, macos-15, windows-2022]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: astral-sh/setup-uv@v5
+        with: { python-version: "${{ matrix.python }}", enable-cache: true }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: "py${{ matrix.python }}" }
+      # the workspace pulls in plugins/zarr and builds warpfield-rs with maturin
+      - run: uv sync --python ${{ matrix.python }}
+      - run: uv run pytest
+      # and the pure-Python fallback (no Rust extension installed)
+      - name: pytest without warpfield-rs
+        run: |
+          uv pip uninstall warpfield-rs
+          uv run --no-sync pytest tests/test_core.py tests/test_roundtrip.py tests/test_presets.py tests/test_tiles.py
+
+  rust-test:
+    name: rust ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-14, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - working-directory: rust
+        run: cargo test -p warpfield --release
+
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+          cache: npm
+          cache-dependency-path: rust/warpfield-wasm/js/package-lock.json
+      - uses: astral-sh/setup-uv@v5
+      - working-directory: rust/warpfield-wasm/js
+        run: |
+          npm ci
+          npm run build:wasm
+          npm run build
+          npm run typecheck
+          npm test
+          npm pack
+      # bit-identical to the numpy reference
+      - run: uv sync && uv run pytest tests/test_wasm.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarball
+          path: rust/warpfield-wasm/js/*.tgz
+
+  wheels-rs:
+    name: wheel warpfield-rs ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: x86_64, manylinux: auto }
+          - { os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
+          - { os: macos-15-intel, target: x86_64, manylinux: "" }
+          - { os: macos-14, target: aarch64, manylinux: "" }
+          - { os: windows-2022, target: x64, manylinux: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          working-directory: rust/warpfield-py
+          args: --release --out dist
+      # abi3 wheel: install and import on the oldest and newest supported Python
+      - uses: astral-sh/setup-uv@v5
+      - shell: bash
+        run: |
+          for py in 3.11 3.14; do
+            uv venv --python $py --clean "v$py" 2>/dev/null || uv venv --python $py "v$py"
+            uv pip install --python "v$py" --find-links rust/warpfield-py/dist warpfield-rs
+            uv run --python "v$py" --no-project python -c "import warpfield_rs; print(warpfield_rs)"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-warpfield-rs-${{ matrix.os }}
+          path: rust/warpfield-py/dist/*.whl
+
+  sdists:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: astral-sh/setup-uv@v5
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          working-directory: rust/warpfield-py
+          args: --out dist
+      - run: |
+          uv build --out-dir dist
+          uv build --package zarr-warpfield --out-dir dist
+          cp rust/warpfield-py/dist/*.tar.gz dist/
+          ls dist
+      # the pure-Python wheels install and import on every supported Python
+      - run: |
+          for py in 3.11 3.12 3.13 3.14; do
+            uv venv --python $py "v$py"
+            uv pip install --python "v$py" --find-links dist warpfield zarr-warpfield --no-index --find-links dist \
+              --extra-index-url https://pypi.org/simple
+            "v$py/bin/python" -c "import warpfield, zarr_warpfield"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-python
+          path: dist/*
