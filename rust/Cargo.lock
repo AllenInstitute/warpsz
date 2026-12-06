@@ -475,7 +475,7 @@ dependencies = [
 
 [[package]]
 name = "warpsz"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ruzstd",
  "serde_json",
@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "warpsz-jni"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "jni",
  "warpsz",
@@ -492,7 +492,7 @@ dependencies = [
 
 [[package]]
 name = "warpsz-py"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "numpy",
  "pyo3",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "warpsz-wasm"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "warpsz",
 ]

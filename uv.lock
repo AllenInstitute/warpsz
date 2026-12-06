@@ -1852,7 +1852,7 @@ wheels = [
 
 [[package]]
 name = "warpsz"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1907,7 +1907,7 @@ dev = [
 
 [[package]]
 name = "warpsz-rs"
-version = "0.1.1"
+version = "0.1.2"
 source = { directory = "rust/warpsz-py" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -2011,7 +2011,7 @@ wheels = [
 
 [[package]]
 name = "zarr-warpsz"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "plugins/zarr" }
 dependencies = [
     { name = "warpsz" },

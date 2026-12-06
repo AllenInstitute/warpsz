@@ -1,6 +1,6 @@
 [project]
 name = "zarr-warpsz"
-version = "0.1.1"
+version = "0.1.2"
 description = "The warpsz codec for Zarr v3: error-bounded, seam-free compression of displacement fields"
 readme = "README.md"
 requires-python = ">=3.11"
