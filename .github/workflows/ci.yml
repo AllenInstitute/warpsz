@@ -1,5 +1,5 @@
 # PRs and main run a slim matrix (oldest + newest Python on Linux, one Python on every other
-# OS / CPU). The full matrix (every Python x every OS/CPU, all wheels) runs nightly and from
+# OS / CPU). The full matrix (every Python x every OS/CPU, all wheels) runs weekly and from
 # release.yml (`full: true`), which also passes the tag to build.
 name: ci
 
@@ -9,7 +9,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "17 5 * * 1"
   workflow_call:
     inputs:
       ref:

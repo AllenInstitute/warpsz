@@ -1,7 +1,7 @@
 # Native libraries for the Java bindings on every platform, then one jar with all
 # of them. The Java tests run against each platform's library on Java 8 (the
 # bytecode target, as for n5 / n5-zarr / zarr-java) and Java 21. PRs build/test only Linux x64
-# and Windows; the full platform matrix and the jar run nightly and on release (`full: true`).
+# and Windows; the full platform matrix and the jar run weekly and on release (`full: true`).
 name: java
 
 on:
