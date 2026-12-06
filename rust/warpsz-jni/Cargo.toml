@@ -12,4 +12,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 warpsz = { path = "../warpsz" }
-jni = "0.21"
+jni = "0.22"
