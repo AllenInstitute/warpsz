@@ -1894,7 +1894,7 @@ provides-extras = ["fast", "zarr"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "bump-my-version", specifier = ">=0.28" },
+    { name = "bump-my-version", specifier = ">=1.8.7" },
     { name = "jsonschema", specifier = ">=4" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "pytest", specifier = ">=8" },

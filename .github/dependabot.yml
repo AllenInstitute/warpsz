@@ -1,6 +1,23 @@
 version: 2
 updates:
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }
-  - { package-ecosystem: cargo, directory: /rust, schedule: { interval: weekly } }
-  - { package-ecosystem: npm, directory: /rust/warpsz-wasm/js, schedule: { interval: weekly } }
-  - { package-ecosystem: uv, directory: /, schedule: { interval: weekly } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    # one PR per week for all action bumps
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule: { interval: weekly }
+    ignore:
+      # 0.22 redesigned the API (EnvUnowned); warpsz-jni needs a port first
+      - { dependency-name: jni, versions: [">=0.22"] }
+  - package-ecosystem: npm
+    directory: /rust/warpsz-wasm/js
+    schedule: { interval: weekly }
+    ignore:
+      # keep the types at the oldest supported Node (engines: >=22.18)
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
