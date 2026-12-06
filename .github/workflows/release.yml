@@ -1,6 +1,6 @@
 # Manual release: pick patch / minor / major in the Actions UI ("Run workflow").
 # bump-my-version bumps every package in lockstep, commits and tags vX.Y.Z; the full CI
-# matrix and the Java jar are built on that tag; then PyPI, npm and a GitHub Release.
+# matrix and the Java jar are built on that tag; then PyPI, npm, crates.io and a GitHub Release.
 name: release
 
 on:
@@ -93,8 +93,22 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+  publish-crate:
+    needs: [bump, ci]
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.bump.outputs.tag }}" }
+      - uses: dtolnay/rust-toolchain@stable
+      # only the core library: warpsz-py / -wasm / -jni are publish = false
+      - run: cargo publish -p warpsz --locked
+        working-directory: rust
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
   github-release:
-    needs: [bump, ci, java, publish-pypi, publish-npm]
+    needs: [bump, ci, java, publish-pypi, publish-npm, publish-crate]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
