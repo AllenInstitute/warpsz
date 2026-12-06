@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from _presets import small
 from warpsz import Config, JacobianConfig, WarpSZSpecError, decode, encode
 from warpsz.tiles import (
     decode_tiles,
@@ -77,6 +78,7 @@ def test_roundtrip_within_bound():
     assert np.abs(out - u).max() <= CFG.error_bound
 
 
+@pytest.mark.slow_python
 def test_tiles_are_the_padded_chunks():
     u = field()
     tiles = encode_tiles(u, TILES, CFG, fill_value=0.0)
@@ -120,6 +122,7 @@ def test_missing_tiles_and_skip_fill():
     assert np.abs(out - u).max() <= CFG.error_bound
 
 
+@pytest.mark.slow_python
 def test_parallel_matches_serial():
     u = field()
     serial = encode_tiles(u, TILES, CFG)
@@ -135,6 +138,7 @@ def test_component_axis_must_be_whole():
         encode_tiles(field(), (16, 16, 16, 2), CFG)
 
 
+@pytest.mark.slow_python
 def test_bytes_match_zarr_chunks(tmp_path):
     zarr = pytest.importorskip("zarr")
     from zarr_warpsz import WarpSZCodec
@@ -169,12 +173,12 @@ LADDER = (0.25 / 8, 0.25 / 32, 0.25 / 128)
 
 
 @pytest.mark.parametrize("strategy", ["tight", "verbatim", "ladder"])
-@pytest.mark.parametrize("name", ["2d", "3d"])
+@pytest.mark.parametrize("name", ["2d", pytest.param("3d", marks=pytest.mark.slow_python)])
 def test_jacobian_halo_has_no_violations_across_tiles(name, strategy):
-    from warpsz import JacobianConfig, jacobian, synth
+    from warpsz import JacobianConfig, jacobian
 
-    p = synth.preset(name, "small")
-    u = np.asarray(p.full()[0], np.float32)
+    p, u, _ = small(name)
+    u = np.asarray(u, np.float32)
     roles = p.axis_roles
     h = (float(p.spacing),) * p.ks
     cfg = Config(
@@ -195,7 +199,7 @@ def test_jacobian_halo_has_no_violations_across_tiles(name, strategy):
     assert count(strategy) == 0  # ...and the halo check removes them
 
 
-@pytest.mark.parametrize("dims", [2, 3])
+@pytest.mark.parametrize("dims", [2, pytest.param(3, marks=pytest.mark.slow_python)])
 def test_jacobian_halo_on_chunk_face_adversary(dims):
     from warpsz import JacobianConfig, jacobian
     from warpsz.adversary import chunk_face_adversary

@@ -52,7 +52,11 @@ zarr-warpsz = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --strict-markers"
+markers = [
+  "slow: slow even with the Rust backend; PR CI skips these, the weekly / release full matrix runs them",
+  "slow_python: slow on the pure-Python backend; PR CI's run without warpsz-rs skips these",
+]
 
 [tool.ruff]
 line-length = 96

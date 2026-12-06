@@ -63,7 +63,11 @@ jobs:
       # (incremental, via rust-cache) to never test a stale cached wheel.
       - run: uv sync --locked --python ${{ matrix.python }} --extra fast --reinstall-package warpsz-rs
       - run: uv run --no-sync python -c "import warpsz_rs"
+      # PRs skip tests marked `slow`; the full matrix runs everything. (`!full && x || ''`, not
+      # `full && '' || x`: '' is falsy in Actions expressions.)
       - run: uv run --no-sync pytest -n auto
+        env:
+          PYTEST_ADDOPTS: ${{ !(inputs.full == true || github.event_name == 'schedule') && '-m "not slow"' || '' }}
       # and the pure-Python fallback (no Rust extension installed). test_rust.py already checks
       # the numpy reference against Rust everywhere, so on PRs this runs on one cell only.
       - name: pytest without warpsz-rs
@@ -71,6 +75,8 @@ jobs:
         run: |
           uv pip uninstall warpsz-rs
           uv run --no-sync pytest -n auto tests/test_core.py tests/test_roundtrip.py tests/test_presets.py tests/test_tiles.py
+        env:
+          PYTEST_ADDOPTS: ${{ !(inputs.full == true || github.event_name == 'schedule') && '-m "not slow and not slow_python"' || '' }}
 
   rust-test:
     name: rust ${{ matrix.os }}

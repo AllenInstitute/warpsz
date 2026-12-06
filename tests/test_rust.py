@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from _presets import small
 from warpsz import Config, JacobianConfig, _backend, chunked, core, synth
 from warpsz import format as fmt
 
@@ -41,8 +42,7 @@ def check_same(arr: np.ndarray, cfg: Config) -> None:
 
 
 def _first_chunk(name):
-    p = synth.preset(name, "small")
-    u, _ = p.full()
+    p, u, _ = small(name)
     sl = next(chunked.chunk_slices(u.shape, p.chunks))
     return p, np.ascontiguousarray(u[sl])
 
@@ -65,9 +65,18 @@ def test_settings_identical(eps, boundary, dtype):
     check_same(blk.astype(dtype), cfg)
 
 
+@pytest.mark.parametrize("name", synth.PRESET_NAMES)
+def test_last_chunk_identical(name):
+    # the far corner: a partial chunk on every axis that doesn't divide evenly
+    p, u, _ = small(name)
+    *_, sl = chunked.chunk_slices(u.shape, p.chunks)
+    cfg = Config(p.axis_roles, 0.25, jacobian=JacobianConfig((float(p.spacing),) * p.ks, 0.1))
+    check_same(np.ascontiguousarray(u[sl]), cfg)
+
+
+@pytest.mark.slow
 def test_whole_preset_chunked_identical():
-    p = synth.preset("4d", "small")
-    u, _ = p.full()
+    p, u, _ = small("4d")
     cfg = Config(p.axis_roles, 0.25, jacobian=JacobianConfig((float(p.spacing),) * 3, 0.1))
     for sl in chunked.chunk_slices(u.shape, p.chunks):
         check_same(np.ascontiguousarray(u[sl]), cfg)
@@ -165,12 +174,15 @@ def test_tight_ladder_identical():
 
 
 @pytest.mark.parametrize("ladder", [False, True])
-@pytest.mark.parametrize("name", ["2d", "2d_stack", "3d", "3d_time_stack", "4d"])
+@pytest.mark.parametrize(
+    "name",
+    ["2d", "2d_stack", "3d", "3d_time_stack", pytest.param("4d", marks=pytest.mark.slow)],
+)
 def test_many_jacobian_rounds_identical(name, ladder):
     # whole presets as one chunk at a loose bound: 3-7 rounds of the Jacobian
     # loop, which Rust re-codes incrementally and Python by full re-runs
-    p = synth.preset(name, "small")
-    u = np.asarray(p.full()[0], np.float32)
+    p, u, _ = small(name)
+    u = np.asarray(u, np.float32)
     eb = 1.0
     lad = (eb / 8, eb / 32, eb / 128) if ladder else None
     cfg = Config(
@@ -185,11 +197,11 @@ def test_many_jacobian_rounds_identical(name, ladder):
 
 
 @pytest.mark.parametrize("effort", ["fast", "max"])
-@pytest.mark.parametrize("name", ["2d", "3d", "4d"])
+@pytest.mark.parametrize("name", ["2d", "3d", pytest.param("4d", marks=pytest.mark.slow)])
 def test_effort_identical(name, effort):
     # Python and Rust tune on the same sub-block and pick the same coder
-    p = synth.preset(name, "small")
-    u = np.asarray(p.full()[0], np.float32)
+    p, u, _ = small(name)
+    u = np.asarray(u, np.float32)
     cfg = Config(p.axis_roles, 0.25, jacobian=JacobianConfig((float(p.spacing),) * p.ks, 0.1))
     pb = core.encode(u, cfg, backend="python", effort=effort)
     rb = core.encode(u, cfg, backend="rust", effort=effort)
