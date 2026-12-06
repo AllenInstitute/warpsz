@@ -1,8 +1,13 @@
 {
-  "name": "@warpsz/wasm",
+  "name": "@alleninstitute/warpsz",
   "version": "0.1.1",
   "description": "warpsz codec (error-bounded, seam-free registration-field compression) in WebAssembly",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AllenInstitute/warpsz.git",
+    "directory": "rust/warpsz-wasm/js"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

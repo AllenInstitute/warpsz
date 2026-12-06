@@ -88,7 +88,8 @@ jobs:
         with:
           node-version: "22.18"
           registry-url: https://registry.npmjs.org
-      - run: npm publish npm/*.tgz --provenance --access public
+      # ./ so npm reads a file path, not GitHub shorthand (npm/x.tgz is user/repo)
+      - run: npm publish ./npm/*.tgz --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 

@@ -12,7 +12,7 @@ rust/
 ├── warpsz/          core crate: encode / decode, no Python or JS dependencies
 ├── warpsz-py/       PyO3 module `warpsz_rs`, package `warpsz-rs` (maturin, abi3 >= 3.11)
 ├── warpsz-wasm/     wasm32 cdylib with a plain C ABI
-│   └── js/             TypeScript wrapper, package `@warpsz/wasm`
+│   └── js/             TypeScript wrapper, package `@alleninstitute/warpsz`
 └── warpsz-jni/      JNI cdylib `warpsz_jni`, the native half of ../java (io.github.alleninstitute.warpsz.WarpSZ)
 ```
 
@@ -87,7 +87,7 @@ npm test                 # node --test (node >= 22.18 runs the .ts directly)
 ```
 
 ```ts
-import { WarpSZ } from "@warpsz/wasm";
+import { WarpSZ } from "@alleninstitute/warpsz";
 
 const wf = await WarpSZ.instantiate(fetch(new URL("warpsz.wasm", import.meta.url)));
 const config = zarrMetadata.codecs.find((c) => c.name === "warpsz").configuration;
