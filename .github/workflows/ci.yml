@@ -30,7 +30,7 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - uses: astral-sh/setup-uv@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -51,7 +51,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON((inputs.full == true || github.event_name == 'schedule') && '{"os":["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2022"],"python":["3.11","3.12","3.13","3.14"]}' || '{"include":[{"os":"ubuntu-24.04","python":"3.11"},{"os":"ubuntu-24.04","python":"3.14"},{"os":"ubuntu-24.04-arm","python":"3.13"},{"os":"macos-15","python":"3.13"},{"os":"windows-2022","python":"3.13"}]}') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - uses: astral-sh/setup-uv@v5
         with: { python-version: "${{ matrix.python }}", enable-cache: true }
@@ -75,7 +75,7 @@ jobs:
       matrix:
         os: ${{ fromJSON((inputs.full == true || github.event_name == 'schedule') && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2022"]' || '["ubuntu-24.04"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -86,7 +86,7 @@ jobs:
   wasm:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: wasm32-unknown-unknown }
@@ -121,7 +121,7 @@ jobs:
       matrix:
         include: ${{ fromJSON((inputs.full == true || github.event_name == 'schedule') && '[{"os":"ubuntu-24.04","target":"x86_64","manylinux":"auto"},{"os":"ubuntu-24.04-arm","target":"aarch64","manylinux":"auto"},{"os":"macos-15","target":"aarch64","manylinux":""},{"os":"windows-2022","target":"x64","manylinux":""}]' || '[{"os":"ubuntu-24.04","target":"x86_64","manylinux":"auto"}]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - uses: PyO3/maturin-action@v1
         with:
@@ -146,7 +146,7 @@ jobs:
   sdists:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - uses: astral-sh/setup-uv@v5
       - uses: PyO3/maturin-action@v1
