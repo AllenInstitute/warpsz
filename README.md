@@ -560,10 +560,12 @@ chunk (`make_synthetic.py --shape ...`).
 
 ## Releasing
 
-CI (`.github/workflows/ci.yml`) runs on every PR and on `main`: Python 3.11–3.14 on
-Linux/macOS/Windows (x86_64 and arm64), Rust tests, the wasm/node tests, and builds all wheels.
+CI (`.github/workflows/ci.yml`) runs a slim matrix on every PR and on `main`, and the full
+matrix (Python 3.11–3.14 on Linux x86_64/arm64, macOS arm64 and Windows; every wheel and
+native library) weekly and on release.
 To release, run the **release** workflow from `main` in the Actions tab and choose
 `patch`, `minor` or `major`. It bumps every package in lockstep with
 [bump-my-version](https://callowayproject.github.io/bump-my-version/) (`.bumpversion.toml`),
 tags `vX.Y.Z`, re-runs CI on the tag, then publishes to PyPI (trusted publishing), npm
-(`NPM_TOKEN`) and a GitHub Release. Optional `RELEASE_TOKEN` secret if `main` is protected.
+(`NPM_TOKEN`), crates.io (the `warpsz` crate; `CARGO_REGISTRY_TOKEN` in the `crates-io`
+environment) and a GitHub Release. Optional `RELEASE_TOKEN` secret if `main` is protected.
