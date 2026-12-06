@@ -122,7 +122,7 @@ and NaN / Inf / overflow inputs.
 |---|---|---|
 | numpy reference | `src/warpsz` | readable reference, always available |
 | Rust | `rust/warpsz` (crate), `rust/warpsz-py` (module `warpsz_rs`) | used automatically by `warpsz` when installed; `WARPSZ_BACKEND=python` forces numpy |
-| WebAssembly + TypeScript | `rust/warpsz-wasm`, `rust/warpsz-wasm/js` (`@warpsz/wasm`) | browsers and node; no imports, no wasm-bindgen |
+| WebAssembly + TypeScript | `rust/warpsz-wasm`, `rust/warpsz-wasm/js` (`@alleninstitute/warpsz`) | browsers and node; no imports, no wasm-bindgen |
 | Java (JNI) | `rust/warpsz-jni`, `java/` (`io.github.alleninstitute.warpsz:warpsz`, see [java/README.md](java/README.md)) | Java 8+; one jar with the native library for each platform |
 
 Single-core throughput on the full presets (Apple M-series; MB of float32
