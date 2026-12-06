@@ -1,0 +1,47 @@
+# Lockstep versioning: every distribution (PyPI x3, crates, npm, jar) shares one version.
+# Run via the "release" workflow, or locally: `bump-my-version bump patch|minor|major`.
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = true
+tag_name = "v{new_version}"
+message = "Bump version: {current_version} -> {new_version}"
+parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
+serialize = ["{major}.{minor}.{patch}"]
+# lockfiles are regenerated from the bumped manifests and staged into the bump commit
+pre_commit_hooks = [
+  "uv lock",
+  "cargo update --workspace --manifest-path rust/Cargo.toml",
+  "npm install --package-lock-only --prefix rust/warpfield-wasm/js",
+  "git add uv.lock rust/Cargo.lock rust/warpfield-wasm/js/package-lock.json",
+]
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "plugins/zarr/pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "rust/warpfield-py/pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "rust/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "rust/warpfield-wasm/js/package.json"
+search = '"version": "{current_version}"'
+replace = '"version": "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "java/pom.xml"
+search = "<version>{current_version}-SNAPSHOT</version>"
+replace = "<version>{new_version}-SNAPSHOT</version>"

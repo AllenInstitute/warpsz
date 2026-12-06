@@ -1,0 +1,110 @@
+# Manual release: pick patch / minor / major in the Actions UI ("Run workflow").
+# bump-my-version bumps every package in lockstep, commits and tags vX.Y.Z; the full CI
+# matrix and the Java jar are built on that tag; then PyPI, npm and a GitHub Release.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # RELEASE_TOKEN (PAT / app token) is needed if main is branch-protected
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.18" }
+      - name: bump
+        id: bump
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          uvx --from bump-my-version bump-my-version bump "${{ inputs.bump }}"
+          v=$(uvx --from bump-my-version bump-my-version show current_version)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+      - run: git push origin HEAD:main "refs/tags/${{ steps.bump.outputs.tag }}"
+
+  ci:
+    needs: bump
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.bump.outputs.tag }}
+      full: true
+
+  java:
+    needs: bump
+    uses: ./.github/workflows/java.yml
+    with: { full: true }
+
+  publish-pypi:
+    needs: [bump, ci]
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{wheels-warpfield-rs-*,dist-python}"
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: { packages-dir: dist }
+
+  publish-npm:
+    needs: [bump, ci]
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # provenance
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: npm-tarball, path: npm }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+          registry-url: https://registry.npmjs.org
+      - run: npm publish npm/*.tgz --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    needs: [bump, ci, java, publish-pypi, publish-npm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{wheels-warpfield-rs-*,dist-python,npm-tarball,warpfield-jar}"
+          path: assets
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ needs.bump.outputs.tag }}" assets/* \
+            --repo "$GITHUB_REPOSITORY" --generate-notes --title "${{ needs.bump.outputs.tag }}"

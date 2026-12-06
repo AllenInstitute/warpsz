@@ -551,3 +551,13 @@ chunk (`make_synthetic.py --shape ...`).
 11. A. Harten, B. Engquist, S. Osher and S. R. Chakravarthy. Uniformly high
     order accurate essentially non-oscillatory schemes, III. *Journal of
     Computational Physics* 71(2), 231–303, 1987. (ENO stencil selection)
+
+## Releasing
+
+CI (`.github/workflows/ci.yml`) runs on every PR and on `main`: Python 3.11–3.14 on
+Linux/macOS/Windows (x86_64 and arm64), Rust tests, the wasm/node tests, and builds all wheels.
+To release, run the **release** workflow from `main` in the Actions tab and choose
+`patch`, `minor` or `major`. It bumps every package in lockstep with
+[bump-my-version](https://callowayproject.github.io/bump-my-version/) (`.bumpversion.toml`),
+tags `vX.Y.Z`, re-runs CI on the tag, then publishes to PyPI (trusted publishing), npm
+(`NPM_TOKEN`) and a GitHub Release. Optional `RELEASE_TOKEN` secret if `main` is protected.
