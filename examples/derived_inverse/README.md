@@ -30,7 +30,7 @@ outside OME-Zarr RFC-5.
   - On a coarse level, the interpolated map over one cell stays inside a box:
     the cell's source extent plus the box of its corner displacements.
   - That box is grown by the level's `interpolation_error.max` and
-    `error_bound` from `attributes.warpfield`.
+    `error_bound` from `attributes.warpsz`.
   - Edge cells are extended to the field's border, because the field clamps
     (nearest) beyond its last samples.
   - No `bounds/` array is read.
@@ -141,7 +141,7 @@ final level.
   400 here). A viewer should load only the visible sections' coarse chunks, not
   the whole level as this simulation does.
 - **Metadata.**
-  - The bound uses `attributes.warpfield.levels[].interpolation_error.max`,
+  - The bound uses `attributes.warpsz.levels[].interpolation_error.max`,
     which is not part of RFC-5.
   - Without it, the walk can only grow boxes by a guessed margin.
   - In these fields a zero margin gave the same counts (`evaluate.py`, the

@@ -68,7 +68,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: "{wheels-warpfield-rs-*,dist-python}"
+          pattern: "{wheels-warpsz-rs-*,dist-python}"
           path: dist
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@release/v1
@@ -100,7 +100,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: "{wheels-warpfield-rs-*,dist-python,npm-tarball,warpfield-jar}"
+          pattern: "{wheels-warpsz-rs-*,dist-python,npm-tarball,warpsz-jar}"
           path: assets
           merge-multiple: true
       - env:

@@ -26,12 +26,12 @@ CHUNK = 64
 
 
 class Field:
-    """A warpfield multiscale field, decoded; displacements in s0 index units."""
+    """A warpsz multiscale field, decoded; displacements in s0 index units."""
 
     def __init__(self, path: Path):
         meta = json.loads((path / "zarr.json").read_text())["attributes"]
         ms = meta["ome"]["multiscales"][0]["datasets"]
-        wf = meta.get("warpfield", {})
+        wf = meta.get("warpsz") or meta.get("warpfield", {})
         lv = {d["path"]: d for d in wf.get("levels", [])}
         s0 = ms[0]["coordinateTransformations"][0]["transformations"][0]["scale"][1:]
         self.h = np.asarray(s0, float)

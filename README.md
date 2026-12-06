@@ -1,17 +1,22 @@
-# warpfield
+# warpsz
 
 Experimental, error-bounded, seam-free lossy compression of **registration
 displacement fields**: on its own, on any tiling, or as a Zarr v3 codec. It
 ships with a procedural synthetic-data generator that covers 2D, stacked-2D,
 3D, stacked-3D-over-time and 4D fields with sharp discontinuities.
 
+> **Renamed from `warpfield`.** The name `warpfield` on PyPI belongs to an unrelated
+> registration library, so every package, module and the zarr codec are now `warpsz`.
+> Stores written with the codec name `"warpfield"` still open: the zarr plugin, Rust,
+> wasm and Java decoders accept both names, and the chunk format (magic `WFLD`) is unchanged.
+
 | package | what | needs |
 |---|---|---|
-| `warpfield` (`src/warpfield`) | the format: `encode` / `decode` one array, `encode_tiles` / `decode_tiles` a large one, plus Jacobian, inversion and synthetic-data tools | numpy, zstandard |
-| `warpfield-rs` (`rust/warpfield-py`) | the Rust implementation, used by `warpfield` automatically when installed | — |
-| `zarr-warpfield` (`plugins/zarr`) | the `warpfield` zarr v3 codec (registered on install); re-exports `warpfield` | zarr ≥ 3 |
-| `warpfield` crate (`rust/warpfield`), wasm (`rust/warpfield-wasm`) | Rust library, and a WebAssembly module with a C ABI (used by Neuroglancer) | — |
-| `org.warpfield:warpfield` (`java/`) | Java bindings (JNI) to the Rust library; one jar for every platform | Java ≥ 8 |
+| `warpsz` (`src/warpsz`) | the format: `encode` / `decode` one array, `encode_tiles` / `decode_tiles` a large one, plus Jacobian, inversion and synthetic-data tools | numpy, zstandard |
+| `warpsz-rs` (`rust/warpsz-py`) | the Rust implementation, used by `warpsz` automatically when installed | — |
+| `zarr-warpsz` (`plugins/zarr`) | the `warpsz` zarr v3 codec (registered on install); re-exports `warpsz` | zarr ≥ 3 |
+| `warpsz` crate (`rust/warpsz`), wasm (`rust/warpsz-wasm`) | Rust library, and a WebAssembly module with a C ABI (used by Neuroglancer) | — |
+| `io.github.alleninstitute.warpsz:warpsz` (`java/`) | Java bindings (JNI) to the Rust library; one jar for every platform | Java ≥ 8 |
 
 What it guarantees, per chunk (one encoded array: a tile, a zarr chunk) and
 without ever reading a neighbouring chunk:
@@ -86,7 +91,7 @@ in every implementation, so existing stores stay readable. Decoders older than
 version 2 cannot read version 2 chunks.
 
 The encoders take an optional fixed schedule: `encode(..., schedule=(α, β))` in
-Python, `Warpfield.encode(data, offset, shape, config, zstdLevel, α, β)` in
+Python, `WarpSZ.encode(data, offset, shape, config, zstdLevel, α, β)` in
 Java, and `encode(data, shape, config, zstdLevel, [α, β])` in JavaScript.
 (1, 1) reproduces the uniform schedule of version 1.
 
@@ -97,13 +102,13 @@ uv sync --extra fast               # builds the Rust backend too (needs cargo); 
 uv run pytest                      # bounds, seams, Jacobian, round trips, tiles, zarr, Rust == numpy, wasm == numpy
 ```
 
-The repository is a uv workspace: the root project is `warpfield`, and
-`plugins/zarr` is `zarr-warpfield`, installed in development by the `dev` group.
+The repository is a uv workspace: the root project is `warpsz`, and
+`plugins/zarr` is `zarr-warpsz`, installed in development by the `dev` group.
 For users:
 
 ```sh
-pip install "warpfield[fast]"          # the format, with the Rust backend
-pip install "zarr-warpfield[fast]"     # plus the zarr codec
+pip install "warpsz[fast]"          # the format, with the Rust backend
+pip install "zarr-warpsz[fast]"     # plus the zarr codec
 ```
 
 ## Implementations
@@ -114,10 +119,10 @@ and NaN / Inf / overflow inputs.
 
 | | where | use |
 |---|---|---|
-| numpy reference | `src/warpfield` | readable reference, always available |
-| Rust | `rust/warpfield` (crate), `rust/warpfield-py` (module `warpfield_rs`) | used automatically by `warpfield` when installed; `WARPFIELD_BACKEND=python` forces numpy |
-| WebAssembly + TypeScript | `rust/warpfield-wasm`, `rust/warpfield-wasm/js` (`@warpfield/wasm`) | browsers and node; no imports, no wasm-bindgen |
-| Java (JNI) | `rust/warpfield-jni`, `java/` (`org.warpfield:warpfield`, see [java/README.md](java/README.md)) | Java 8+; one jar with the native library for each platform |
+| numpy reference | `src/warpsz` | readable reference, always available |
+| Rust | `rust/warpsz` (crate), `rust/warpsz-py` (module `warpsz_rs`) | used automatically by `warpsz` when installed; `WARPSZ_BACKEND=python` forces numpy |
+| WebAssembly + TypeScript | `rust/warpsz-wasm`, `rust/warpsz-wasm/js` (`@warpsz/wasm`) | browsers and node; no imports, no wasm-bindgen |
+| Java (JNI) | `rust/warpsz-jni`, `java/` (`io.github.alleninstitute.warpsz:warpsz`, see [java/README.md](java/README.md)) | Java 8+; one jar with the native library for each platform |
 
 Single-core throughput on the full presets (Apple M-series; MB of float32
 field per second; ε = 0.25 with the Jacobian pass):
@@ -144,7 +149,7 @@ they are encoded.
 
 ```python
 import numpy as np
-from warpfield import Config, JacobianConfig, decode, decode_tiles, encode, encode_tiles
+from warpsz import Config, JacobianConfig, decode, decode_tiles, encode, encode_tiles
 
 field = np.load("field.npy", mmap_mode="r")                 # (Z, Y, X, 3) float32
 chunk = np.asarray(field[:128, :128, :128])
@@ -163,7 +168,7 @@ part = decode_tiles(tiles, field.shape, (128, 128, 128, 3), np.float32, cfg,
 ```
 
 **Effort.** Encoders take `effort="fast"` (the default) or `effort="max"`
-(`Warpfield.Effort` in Java, the `effort` argument of `encode` in JavaScript).
+(`WarpSZ.Effort` in Java, the `effort` argument of `encode` in JavaScript).
 Decoding, the format and every guarantee are the same; only encode time and
 size differ:
 
@@ -190,16 +195,16 @@ synth3d) 2–24% smaller than shown there.
 
 Edge tiles are padded with `fill_value` as zarr pads edge chunks, so a tile's
 bytes are those of the zarr chunk with the same index; with
-`key=warpfield.tiles.zarr_chunk_key` the tiles carry zarr v3's chunk keys
+`key=warpsz.tiles.zarr_chunk_key` the tiles carry zarr v3's chunk keys
 (`c/i/j/k/0`).
 
-As a zarr v3 codec (`zarr-warpfield`):
+As a zarr v3 codec (`zarr-warpsz`):
 
 ```python
 import zarr
-from zarr_warpfield import WarpFieldCodec
+from zarr_warpsz import WarpSZCodec
 
-codec = WarpFieldCodec(
+codec = WarpSZCodec(
     axis_roles=["spatial", "spatial", "spatial", "component"],   # [Z, Y, X, 3]
     error_bound=0.25,
     jacobian={"grid_spacing": [16, 16, 16], "min_det": 0.1},
@@ -228,15 +233,15 @@ The scripts are in [`examples/ants_mouse_templates`](examples/ants_mouse_templat
 | forward | raw float32 | 1.42 GB | 1× | | | | |
 | forward | `.nii.gz` (ANTs output) | 1.06 GB | 1.3× | 1× | 0 | 1 | |
 | forward | zstd-19, lossless | 871 MB | 1.6× | 1.2× | 0 | 1 | 0 |
-| forward | warpfield ε = 1 µm | 3.6 MB | 399× | 297× | 1.00 / 0.29 µm | 0.999990 | 0 |
-| forward | **warpfield ε = 2.5 µm** | **1.9 MB** | **728×** | **542×** | 2.50 / 0.66 µm | 0.999945 | 0 |
-| forward | warpfield ε = 6.25 µm | 1.1 MB | 1335× | 994× | 6.25 / 1.51 µm | 0.999683 | 0 |
+| forward | warpsz ε = 1 µm | 3.6 MB | 399× | 297× | 1.00 / 0.29 µm | 0.999990 | 0 |
+| forward | **warpsz ε = 2.5 µm** | **1.9 MB** | **728×** | **542×** | 2.50 / 0.66 µm | 0.999945 | 0 |
+| forward | warpsz ε = 6.25 µm | 1.1 MB | 1335× | 994× | 6.25 / 1.51 µm | 0.999683 | 0 |
 | inverse | raw float32 | 2.76 GB | 1× | | | | |
 | inverse | `.nii.gz` (ANTs output) | 1.54 GB | 1.8× | 1× | 0 | 1 | |
 | inverse | zstd-19, lossless | 958 MB | 2.9× | 1.6× | 0 | 1 | 0 |
-| inverse | warpfield ε = 1 µm | 4.1 MB | 679× | 379× | 1.00 / 0.26 µm | 0.999990 | 0 |
-| inverse | **warpfield ε = 2.5 µm** | **2.2 MB** | **1232×** | **688×** | 2.50 / 0.60 µm | 0.999943 | 0 |
-| inverse | warpfield ε = 6.25 µm | 1.4 MB | 2033× | 1135× | 6.25 / 1.38 µm | 0.999678 | 0 |
+| inverse | warpsz ε = 1 µm | 4.1 MB | 679× | 379× | 1.00 / 0.26 µm | 0.999990 | 0 |
+| inverse | **warpsz ε = 2.5 µm** | **2.2 MB** | **1232×** | **688×** | 2.50 / 0.60 µm | 0.999943 | 0 |
+| inverse | warpsz ε = 6.25 µm | 1.4 MB | 2033× | 1135× | 6.25 / 1.38 µm | 0.999678 | 0 |
 
 - **Error** is over every sample and component; no sample exceeds ε.
 - **NCC to NIfTI warp** compares the moving template warped through the
@@ -254,12 +259,12 @@ The scripts are in [`examples/ants_mouse_templates`](examples/ants_mouse_templat
   0.23 µm, max 2.5 µm with the original fields; median 1.7 µm, max 7.8 µm with
   the ε = 2.5 µm stores.
 
-![NIfTI vs warpfield](docs/images/ants/nifti_vs_warpfield.png)
+![NIfTI vs warpsz](docs/images/ants/nifti_vs_warpsz.png)
 
 *Rows: forward (SPIM → STPT) and inverse (STPT → SPIM) fields, three mid-slices
 each. Columns: the fixed template; overlays of fixed (magenta) and warped
 moving template (green) through the original NIfTI field and through the
-ε = 2.5 µm warpfield store; the image difference between the two warps
+ε = 2.5 µm warpsz store; the image difference between the two warps
 (±2% of range); and the field error |u_zarr − u_NIfTI| in µm. The error
 stays within ε everywhere, and shows the 64³ chunk grid only as lower error on
 chunk faces (ε/4), not as steps.*
@@ -316,10 +321,10 @@ zfp [1] (fixed-accuracy mode, each 64³ chunk and component coded as its own 3D
 array) on the same fields, from
 [`zfp_compare.py`](examples/ants_mouse_templates/zfp_compare.py). zfp's
 `tolerance` is a loose upper bound and its realized error is far below it, so
-zfp was swept over tolerances from 0.5 to 64 µm. It is compared with warpfield
+zfp was swept over tolerances from 0.5 to 64 µm. It is compared with warpsz
 at matched *realized* error, both max and RMS.
 
-| field | warpfield ε | warpfield | zfp with max error ≤ ε | zfp with the same RMS error |
+| field | warpsz ε | warpsz | zfp with max error ≤ ε | zfp with the same RMS error |
 |---|---|---|---|---|
 | forward | 1 µm | 3.56 MB (399×) | 55.1 MB (26×): **15× larger** | 37.5 MB (38×): **11× larger** |
 | forward | 2.5 µm | 1.95 MB (728×) | 48.1 MB (29×): **25× larger** | 33.1 MB (43×): **17× larger** |
@@ -329,31 +334,31 @@ at matched *realized* error, both max and RMS.
 | inverse | 6.25 µm | 1.35 MB (2036×) | 68.3 MB (40×): **50× larger** | > 62 MB: **> 45× larger** |
 
 "> " marks where even zfp's loosest setting (tolerance 64 µm: max error 7.7 /
-9.2 µm) has a lower RMS error than warpfield. Matching RMS would need a looser
+9.2 µm) has a lower RMS error than warpsz. Matching RMS would need a looser
 zfp still, and with it a max error well beyond ε.
 
 - **Why the gap is so large.** zfp's transform coding works on independent
-  4³ blocks, and every block costs bits. warpfield predicts each sample from
+  4³ blocks, and every block costs bits. warpsz predicts each sample from
   already-decoded samples across the whole chunk, so a field this smooth leaves
   little to correct.
 - **Jacobian.** Neither codec breaks det J on these fields: the smallest
   original det J is 0.24, far from `min_det` 0.1. At its loosest settings zfp
   brings the smallest det J down to 0.12 (forward) and 0.14 (inverse).
-  warpfield checks the Jacobian on every chunk and would have intervened below
+  warpsz checks the Jacobian on every chunk and would have intervened below
   0.1; zfp gives no such guarantee.
 - **Seams.** Both codecs code chunks independently, so the error changes more
   between neighbouring samples across a chunk boundary than between neighbours
   inside a chunk. These fields are so smooth that the error inside a chunk
-  varies slowly, so the ratio is 1.3–3.0 for warpfield and 1.6–2.1 for zfp.
+  varies slowly, so the ratio is 1.3–3.0 for warpsz and 1.6–2.1 for zfp.
   The mean jumps are similar at matched max error (forward ε = 2.5 µm:
-  0.23 µm for warpfield, 0.27 µm for zfp at tolerance 16 µm). The worst
-  jump differs. warpfield caps it at 2 · ε_face = ε/2, and reaches exactly
+  0.23 µm for warpsz, 0.27 µm for zfp at tolerance 16 µm). The worst
+  jump differs. warpsz caps it at 2 · ε_face = ε/2, and reaches exactly
   that (1.25 µm). zfp's largest jump is 3.45 µm, more than its own max error.
 - **Speed.** zfp is faster. In the same loop it decodes at 1.3–2.5 GB/s per
-  thread against warpfield's 540–630 MB/s. It encodes at 0.7–1.0 GB/s, against
-  89–158 MB/s for warpfield with a preset schedule and 32–39 MB/s tuned (see
+  thread against warpsz's 540–630 MB/s. It encodes at 0.7–1.0 GB/s, against
+  89–158 MB/s for warpsz with a preset schedule and 32–39 MB/s tuned (see
   [Encode and decode time](#encode-and-decode-time)). At these sizes the
-  warpfield store is so small that I/O and transfer usually dominate: the
+  warpsz store is so small that I/O and transfer usually dominate: the
   whole forward field is 1.95 MB, against 42–48 MB for zfp at matched error.
 
 ### Compared with SZ3, HPEZ, QPET and SPERR
@@ -371,7 +376,7 @@ The other codecs code each component as one whole 3D array:
 - QPET-HPEZ [10], with the |u| quantity of interest at ε;
 - SPERR [9] in 256³ chunks.
 
-warpfield ("wf") is shown in 64³ and 128³ chunks, and as one chunk ("whole").
+warpsz ("wf") is shown in 64³ and 128³ chunks, and as one chunk ("whole").
 The first two columns are format version 1. Parentheses count cells whose
 det J newly falls below 0.1 or changes sign; there are none where nothing is
 shown.
@@ -396,10 +401,10 @@ shown.
   - On MICrONS at 0.5–1 µm, SZ3 and HPEZ compress 2–4× more, but this
     comparison isn't like for like: much of their output is folds that the
     field never had.
-  - With the Jacobian check off, so that warpfield breaks det J too, the
+  - With the Jacobian check off, so that warpsz breaks det J too, the
     whole-array ratio is 145×, 199× and 263× at ε = 0.1, 0.5 and 1 µm. That is
     0.8–1.3× SZ3.
-  - On synth3d, warpfield as one chunk leads every codec, without violations.
+  - On synth3d, warpsz as one chunk leads every codec, without violations.
 - **Where the old gap came from.** It was not mainly the entropy coder:
   - zstd on version 1's varints already coded the codes below their order-0
     entropy.
@@ -412,13 +417,13 @@ shown.
   chunk faces, which no per-chunk encoder sees (see
   [Status and limits](#status-and-limits)).
 - **Speed** (MB of float32 field per second, one thread).
-  - warpfield decodes at 540–725 MB/s.
+  - warpsz decodes at 540–725 MB/s.
   - Two cases are slower: MICrONS (350 MB/s) and synth3d (170 MB/s) in 128³
     chunks. Their edge chunks are padded, so the decoder does 1.7× and 4× the
     work.
   - SZ3 decodes at 170–390 MB/s, HPEZ at 150–430 and SPERR at 120–360.
     QPET's own timer reports 370–870 MB/s.
-  - Encoding is warpfield's weak side: tuned, 26–180 MB/s on ANTs and
+  - Encoding is warpsz's weak side: tuned, 26–180 MB/s on ANTs and
     4–18 MB/s on the folded fields, against SZ3's 130–400 MB/s. Schedule
     tuning and the Jacobian loop account for the difference. A preset schedule
     is 3–5× faster on the full ANTs fields (see
@@ -429,7 +434,7 @@ including how the other codecs were built.
 
 ### In Neuroglancer
 
-The warpfield Neuroglancer branch (`warpfield-transform`) decodes the codec with
+The warpsz Neuroglancer branch (`warpfield-transform`) decodes the codec with
 the Rust wasm build. It can show a field directly, or use it as a data
 source's `"transformSource"` to view one template in the other's space without
 resampling it. The transform source may be the field group itself, or the
@@ -456,7 +461,7 @@ need it.
 ## Synthetic data, benchmark, gallery
 
 ```sh
-uv run python scripts/make_synthetic.py            # zarr v3 groups: raw / warpfield / labels
+uv run python scripts/make_synthetic.py            # zarr v3 groups: raw / warpsz / labels
 uv run --with zfpy==1.0.1.post0 python scripts/benchmark.py   # ratio/error/seam/Jacobian table
 uv run --with zfpy==1.0.1.post0 python scripts/visualize.py   # out/gallery/index.html
 ```
@@ -465,7 +470,7 @@ zfpy is optional. It is only used for the comparison, and is kept out of the
 dev environment because its 1.0.1.post0 version string breaks numcodecs'
 import inside zarr.
 
-`warpfield.synth.Preset.region()` evaluates any region of a field from
+`warpsz.synth.Preset.region()` evaluates any region of a field from
 global coordinates. Arrays of any size can therefore be written chunk by
 chunk (`make_synthetic.py --shape ...`).
 
@@ -507,7 +512,7 @@ chunk (`make_synthetic.py --shape ...`).
   still costs 20–37%; a sharper bound is the open lever there.
 - Partial edge chunks are padded with `fill_value` by zarr. The padding costs a
   few bytes and does not affect the bound.
-- The Neuroglancer decoder (`src/datasource/zarr/codec/warpfield`, the Rust
+- The Neuroglancer decoder (`src/datasource/zarr/codec/warpsz`, the Rust
   wasm build) and warped layers are on a Neuroglancer branch, not yet upstream.
 
 ## References

@@ -120,7 +120,7 @@ class Walker:
         self.root = field_path(p)
         meta = json.loads((self.root / "zarr.json").read_text())["attributes"]
         ms = meta["ome"]["multiscales"][0]["datasets"]
-        wf = meta.get("warpfield", {})
+        wf = meta.get("warpsz") or meta.get("warpfield", {})
         info = {d["path"]: d for d in wf.get("levels", [])}
         tr0 = ms[0]["coordinateTransformations"][0]
         tr0 = tr0.get("transformations", ms[0]["coordinateTransformations"])

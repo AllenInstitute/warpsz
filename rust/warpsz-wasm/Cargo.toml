@@ -1,0 +1,13 @@
+[package]
+name = "warpsz-wasm"
+description = "WebAssembly build of the warpsz codec (plain C-ABI exports, no wasm-bindgen)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+warpsz = { path = "../warpsz", default-features = false, features = ["zstd-pure", "json"] }

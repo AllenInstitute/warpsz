@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.full == true && '[{"runner":"macos-15","platform":"macos-aarch64","lib":"libwarpfield_jni.dylib"},{"runner":"ubuntu-24.04","platform":"linux-x86_64","lib":"libwarpfield_jni.so","zig":"x86_64-unknown-linux-gnu.2.17"},{"runner":"ubuntu-24.04-arm","platform":"linux-aarch64","lib":"libwarpfield_jni.so","zig":"aarch64-unknown-linux-gnu.2.17"},{"runner":"windows-2022","platform":"windows-x86_64","lib":"warpfield_jni.dll"}]' || '[{"runner":"ubuntu-24.04","platform":"linux-x86_64","lib":"libwarpfield_jni.so","zig":"x86_64-unknown-linux-gnu.2.17"},{"runner":"windows-2022","platform":"windows-x86_64","lib":"warpfield_jni.dll"}]') }}
+        include: ${{ fromJSON(inputs.full == true && '[{"runner":"macos-15","platform":"macos-aarch64","lib":"libwarpsz_jni.dylib"},{"runner":"ubuntu-24.04","platform":"linux-x86_64","lib":"libwarpsz_jni.so","zig":"x86_64-unknown-linux-gnu.2.17"},{"runner":"ubuntu-24.04-arm","platform":"linux-aarch64","lib":"libwarpsz_jni.so","zig":"aarch64-unknown-linux-gnu.2.17"},{"runner":"windows-2022","platform":"windows-x86_64","lib":"warpsz_jni.dll"}]' || '[{"runner":"ubuntu-24.04","platform":"linux-x86_64","lib":"libwarpsz_jni.so","zig":"x86_64-unknown-linux-gnu.2.17"},{"runner":"windows-2022","platform":"windows-x86_64","lib":"warpsz_jni.dll"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -29,14 +29,14 @@ jobs:
       - name: build (cargo)
         if: ${{ !matrix.zig }}
         working-directory: rust
-        run: cargo build --release -p warpfield-jni
+        run: cargo build --release -p warpsz-jni
       - name: build (cargo zigbuild, old glibc)
         if: ${{ matrix.zig }}
         working-directory: rust
         run: |
           pip install ziglang cargo-zigbuild
           rustup target add "${TARGET%.2.17}"
-          cargo zigbuild --release -p warpfield-jni --target "$TARGET"
+          cargo zigbuild --release -p warpsz-jni --target "$TARGET"
           mkdir -p target/release
           cp "target/${TARGET%.2.17}/release/${{ matrix.lib }}" target/release/
         env:
@@ -44,8 +44,8 @@ jobs:
       - name: stage
         shell: bash
         run: |
-          mkdir -p "java/native/org/warpfield/native/${{ matrix.platform }}"
-          cp "rust/target/release/${{ matrix.lib }}" "java/native/org/warpfield/native/${{ matrix.platform }}/"
+          mkdir -p "java/native/io/github/alleninstitute/warpsz/native/${{ matrix.platform }}"
+          cp "rust/target/release/${{ matrix.lib }}" "java/native/io/github/alleninstitute/warpsz/native/${{ matrix.platform }}/"
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.platform }}
@@ -71,7 +71,7 @@ jobs:
           java-version: ${{ matrix.java }}
       # test the libraries packaged in the jar, not a cargo build
       - working-directory: java
-        run: mvn -B test "-Dwarpfield.library.dir="
+        run: mvn -B test "-Dwarpsz.library.dir="
 
   jar:
     if: inputs.full == true
@@ -92,5 +92,5 @@ jobs:
         run: mvn -B package -DskipTests
       - uses: actions/upload-artifact@v4
         with:
-          name: warpfield-jar
-          path: java/target/warpfield-*.jar
+          name: warpsz-jar
+          path: java/target/warpsz-*.jar

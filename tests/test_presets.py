@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from warpfield import Config, JacobianConfig, chunked, jacobian, seams, synth
+from warpsz import Config, JacobianConfig, chunked, jacobian, seams, synth
 
 MIN_DET = 0.1
 
@@ -11,7 +11,7 @@ MIN_DET = 0.1
 def configs(p):
     jc = JacobianConfig((p.spacing,) * p.ks, min_det=MIN_DET)
     return {
-        "warpfield": Config(p.axis_roles, 0.25, jacobian=jc),
+        "warpsz": Config(p.axis_roles, 0.25, jacobian=jc),
         "baseline": Config(p.axis_roles, 0.25, face_error_bound=0.25, boundary="extrapolate"),
     }
 
@@ -21,7 +21,7 @@ def case(request):
     p = synth.preset(request.param, "small")
     u, lab = p.full()
     # the baseline is a naive chunked SZ-style coder: uniform bounds everywhere
-    sched = {"warpfield": None, "baseline": (1.0, 1.0)}
+    sched = {"warpsz": None, "baseline": (1.0, 1.0)}
     out = {
         k: chunked.roundtrip(u, p.chunks, c, schedule=sched[k]) for k, c in configs(p).items()
     }
@@ -50,7 +50,7 @@ def test_no_seams(case):
     p, u, lab, out = case
     ca = u.ndim - 1
     axes = tuple(i for i, r in enumerate(p.axis_roles) if r in ("spatial", "smooth"))
-    s_wf = seams.seam_stats(out["warpfield"].decoded - u, p.chunks, axes, ca)["all"]
+    s_wf = seams.seam_stats(out["warpsz"].decoded - u, p.chunks, axes, ca)["all"]
     s_bl = seams.seam_stats(out["baseline"].decoded - u, p.chunks, axes, ca)["all"]
     # boundary-straddling error jumps are statistically like interior ones...
     assert s_wf["ratio"] <= 1.3
@@ -65,7 +65,7 @@ def test_jacobian_guarantee(case):
     ca = u.ndim - 1
     h = (p.spacing,) * p.ks
     d0 = jacobian.det_jacobian(u, ca, p.spatial_axes, h)
-    d1 = jacobian.det_jacobian(out["warpfield"].decoded, ca, p.spatial_axes, h)
+    d1 = jacobian.det_jacobian(out["warpsz"].decoded, ca, p.spatial_axes, h)
     bad = jacobian.violations(d0, d1, MIN_DET)
     # Inside chunks there are none; any left must be on cells straddling a chunk face.
     straddle = np.zeros(bad.shape, dtype=bool)
@@ -84,4 +84,4 @@ def test_jacobian_guarantee(case):
 def test_compression_ratio_reasonable(case):
     p, u, lab, out = case
     # small presets are feature-dense with tiny chunks; see the full-scale benchmark
-    assert out["warpfield"].ratio(u) > 10
+    assert out["warpsz"].ratio(u) > 10

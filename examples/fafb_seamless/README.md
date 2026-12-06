@@ -1,7 +1,7 @@
-# FAFB v14 → v14.1 (SEAMLeSS) as a warpfield store
+# FAFB v14 → v14.1 (SEAMLeSS) as a warpsz store
 
 A proof of concept: a 100-section, 32.8 µm cutout of the SEAMLeSS alignment
-field that turned FAFB v14 into v14.1 (FlyWire), converted to a warpfield
+field that turned FAFB v14 into v14.1 (FlyWire), converted to a warpsz
 OME-Zarr store and used to view v14 warped into v14.1 in Neuroglancer.
 
 ```
@@ -96,10 +96,10 @@ sweep for the other bounds):
 |---|---|---|
 | gzip (the source, as served) | 4.8× | 3.5 |
 | zstd-19, lossless | 6.1× | 2.7 |
-| warpfield ε = 0.5 nm (stored) | 10.1× | 1.66 |
-| warpfield ε = 1 nm (¼ px at 4 nm) | 17.7× | 0.95 |
-| warpfield ε = 2 nm (½ px) | 46× | 0.36 |
-| warpfield ε = 4 nm (1 px) | 117× | 0.14 |
+| warpsz ε = 0.5 nm (stored) | 10.1× | 1.66 |
+| warpsz ε = 1 nm (¼ px at 4 nm) | 17.7× | 0.95 |
+| warpsz ε = 2 nm (½ px) | 46× | 0.36 |
+| warpsz ε = 4 nm (1 px) | 117× | 0.14 |
 
 ## Wider field of view (8 nm, doubling per level)
 

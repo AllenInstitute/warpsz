@@ -474,7 +474,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "warpfield"
+name = "warpsz"
 version = "0.1.0"
 dependencies = [
  "ruzstd",
@@ -483,27 +483,27 @@ dependencies = [
 ]
 
 [[package]]
-name = "warpfield-jni"
+name = "warpsz-jni"
 version = "0.1.0"
 dependencies = [
  "jni",
- "warpfield",
+ "warpsz",
 ]
 
 [[package]]
-name = "warpfield-py"
+name = "warpsz-py"
 version = "0.1.0"
 dependencies = [
  "numpy",
  "pyo3",
- "warpfield",
+ "warpsz",
 ]
 
 [[package]]
-name = "warpfield-wasm"
+name = "warpsz-wasm"
 version = "0.1.0"
 dependencies = [
- "warpfield",
+ "warpsz",
 ]
 
 [[package]]

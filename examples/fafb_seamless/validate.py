@@ -23,7 +23,7 @@ from make_field import OUT, fetch
 from PIL import Image
 from scipy import ndimage
 
-import zarr_warpfield  # noqa: F401  (registers the codec)
+import zarr_warpsz  # noqa: F401  (registers the codec)
 
 V14 = "https://storage.googleapis.com/neuroglancer-fafb-data/fafb_v14/fafb_v14_orig/16_16_40"
 V14_CHUNK, V14_SIZE = 64, (62208, 33536, 7063)  # jpeg, offset 0
@@ -129,7 +129,7 @@ def main():
     ap.add_argument("--half", type=int, default=256, help="16 nm pixels")
     a = ap.parse_args()
     root = zarr.open_group(OUT / f"{a.name}.zarr", mode="r")
-    src = root.attrs["warpfield"]["source"]["region_16nm"]
+    src = (root.attrs.get("warpsz") or root.attrs["warpfield"])["source"]["region_16nm"]
     x0, y0, z0 = src["x"][0], src["y"][0], src["z"][0]
     report = {}
     centers = list(zip(a.center[::2], a.center[1::2], strict=True))

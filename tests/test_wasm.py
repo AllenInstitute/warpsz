@@ -1,7 +1,7 @@
 """The wasm build (via node) must be bit-identical to the numpy reference.
 
 Needs node >= 22.18 (on PATH or in $NODE) and the built module
-rust/warpfield-wasm/js/warpfield.wasm (`npm run build:wasm` in that directory).
+rust/warpsz-wasm/js/warpsz.wasm (`npm run build:wasm` in that directory).
 """
 
 import json
@@ -13,15 +13,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from warpfield import Config, JacobianConfig, chunked, core, synth
-from warpfield import format as fmt
+from warpsz import Config, JacobianConfig, chunked, core, synth
+from warpsz import format as fmt
 
-JS = Path(__file__).resolve().parents[1] / "rust" / "warpfield-wasm" / "js"
-WASM = JS / "warpfield.wasm"
+JS = Path(__file__).resolve().parents[1] / "rust" / "warpsz-wasm" / "js"
+WASM = JS / "warpsz.wasm"
 NODE = os.environ.get("NODE") or shutil.which("node")
 
 pytestmark = pytest.mark.skipif(
-    not (NODE and WASM.exists()), reason="node or warpfield.wasm not available"
+    not (NODE and WASM.exists()), reason="node or warpsz.wasm not available"
 )
 
 

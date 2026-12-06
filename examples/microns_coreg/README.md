@@ -2,7 +2,7 @@
 
 This example leaves the EM in place and warps the functional imaging onto it in
 Neuroglancer. Both the in vivo structural stack and the 2P imaging fields, which
-are registered to that stack, are moved into EM space with a warpfield
+are registered to that stack, are moved into EM space with a warpsz
 displacement field. The field is built from the em_coregistration transform
 (AllenInstitute/em_coregistration, branch `phase3`).
 
@@ -69,7 +69,7 @@ uv run python make_states.py OUT --fields-url http://127.0.0.1:9078   # OUT serv
   surfaces, 5 µm sampling reproduces T to about 0.003 µm (median).
 - **It folds.** Those steps give min det J −12.7 forward and −15.4 inverse.
 - **It extrapolates over minnie35.** The landmarks only cover minnie65.
-  `attributes.warpfield.support` records the supported region.
+  `attributes.warpsz.support` records the supported region.
 - **The stack voxel convention is assumed.** The landmark files give stack
   coordinates in mm without saying whether they are voxel corners or centres.
   `--stack-offset` (default 0) shifts them; the difference is at most one µm,

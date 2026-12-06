@@ -16,8 +16,8 @@ forward/
                  permutation of ANTs' LPS). An affine maps "intrinsic" to the
                  output space ("mm RAS", axes z, y, x: the coordinate system of
                  the Allen OME-Zarr templates).
-                 attributes.warpfield: what OME-Zarr has no place for (below).
-  s0/            float32 (3, Nk, Nj, Ni), chunks (3, 64, 64, 64), warpfield codec.
+                 attributes.warpsz: what OME-Zarr has no place for (below).
+  s0/            float32 (3, Nk, Nj, Ni), chunks (3, 64, 64, 64), warpsz codec.
   s1/, s2/, ...  2x2x2 block means of the level below, same codec and error bound.
   bounds/        float32 (6, nbk, nbj, nbi): per block of 16^3 field samples
                  (plus the first sample of the next block), the min (rows 0-2)
@@ -29,7 +29,7 @@ forward/
                  needed for display: neuroglancer/field_shader.glsl computes
                  det J in the shader from neighbouring voxels.
 
-attributes.warpfield (version 0.2):
+attributes.warpsz (version 0.2):
   error_bound             the codec's error bound, in field units (mm)
   levels                  per multiscale level: interpolation_error, the max / p99
                           deviation from s0 when linearly interpolated, in field
@@ -50,7 +50,7 @@ from pathlib import Path
 import numpy as np
 import zarr
 
-from zarr_warpfield import WarpFieldCodec
+from zarr_warpsz import WarpSZCodec
 
 # LPS (x, y, z) -> output (z, y, x) of "mm RAS" = (S, A, R)
 LPS_TO_OUT = np.array([[0, 0, 1], [0, -1, 0], [-1, 0, 0]], float)
@@ -255,7 +255,7 @@ def write_field_store(
 
     error_bound = level_bound(0)
     root = zarr.open_group(out, mode="w", zarr_format=3)
-    codec = WarpFieldCodec(
+    codec = WarpSZCodec(
         axis_roles=["component", "spatial", "spatial", "spatial"],
         error_bound=error_bound,
         jacobian={"grid_spacing": spacing, "min_det": min_det},
@@ -355,7 +355,7 @@ def write_field_store(
             chunks=(3, chunks, chunks, chunks),
             dtype="float32",
             fill_value=0.0,
-            serializer=WarpFieldCodec(
+            serializer=WarpSZCodec(
                 axis_roles=["component", "spatial", "spatial", "spatial"],
                 error_bound=level_bound(len(levels)),
                 jacobian={"grid_spacing": lvl_spacing, "min_det": min_det},
@@ -412,7 +412,7 @@ def write_field_store(
     # divided by the spacing.
     if not np.allclose(vec_to_out, idx_to_out[:, :3] / np.asarray(spacing)[None, :]):
         raise ValueError("the field's vectors are not aligned with its array axes")
-    root.attrs["warpfield"] = {
+    root.attrs["warpsz"] = {
         "version": "0.2",
         "error_bound": error_bound,
         "levels": [

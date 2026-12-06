@@ -1,5 +1,5 @@
 [project]
-name = "warpfield"
+name = "warpsz"
 version = "0.1.0"
 description = "Error-bounded, seam-free lossy compression of registration displacement fields"
 readme = "README.md"
@@ -18,22 +18,22 @@ dependencies = ["numpy>=1.25", "zstandard>=0.22"]
 
 [project.optional-dependencies]
 # the Rust implementation (10-30x faster, bit-identical); used automatically when installed
-fast = ["warpfield-rs>=0.1"]
-# the zarr v3 codec (a separate distribution: zarr-warpfield)
-zarr = ["zarr-warpfield>=0.1"]
+fast = ["warpsz-rs>=0.1"]
+# the zarr v3 codec (a separate distribution: zarr-warpsz)
+zarr = ["zarr-warpsz>=0.1"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/warpfield"]
+packages = ["src/warpsz"]
 
 [dependency-groups]
 dev = [
   "pytest>=8",
   "zarr>=3",
-  "zarr-warpfield",
+  "zarr-warpsz",
   "ruff>=0.6",
   "scipy>=1.11",
   "matplotlib>=3.8",
@@ -46,8 +46,8 @@ dev = [
 members = ["plugins/zarr"]
 
 [tool.uv.sources]
-warpfield-rs = { path = "rust/warpfield-py" }
-zarr-warpfield = { workspace = true }
+warpsz-rs = { path = "rust/warpsz-py" }
+zarr-warpsz = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

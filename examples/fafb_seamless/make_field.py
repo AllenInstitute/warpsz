@@ -1,4 +1,4 @@
-"""A cutout of the SEAMLeSS FAFB v14 -> v14.1 alignment field as a warpfield
+"""A cutout of the SEAMLeSS FAFB v14 -> v14.1 alignment field as a warpsz
 OME-Zarr store, for viewing v14 images warped into v14.1 in Neuroglancer.
 
 The source field (Seung lab archive, CloudVolume precomputed) holds, per
@@ -21,12 +21,12 @@ Layout (out/<name>.zarr):
   zarr.json   OME-Zarr 0.6 multiscale, axes (c, z, y, x) in nm; c is the RFC-5
               "displacement" axis: (dz, dy, dx), with dz = 0.
   s0/         float32 (3, Z, Y, X) at 40 x 16 x 16 nm; chunks (3, 1, 256, 256),
-              shards (3, 1, 1024, 1024); warpfield codec, roles
+              shards (3, 1, 1024, 1024); warpsz codec, roles
               (component, independent, spatial, spatial).
   s1.. s3/    2x2 means in-plane only (sections are never mixed): 32, 64, 128 nm
               (--levels 1: none, s0 only); error bound x growth**L
               (--level-error-growth 2: doubled per level, as the spacing).
-  attributes.warpfield: error bound, per-level interpolation error (nm), source.
+  attributes.warpsz: error bound, per-level interpolation error (nm), source.
 
     uv run python examples/fafb_seamless/make_field.py [--center 74067 42119 4384]
         [--sections 100] [--size 2048] [--error-bound 0.5]
@@ -46,7 +46,7 @@ import numpy as np
 import zarr
 from scipy import ndimage
 
-from zarr_warpfield import WarpFieldCodec
+from zarr_warpsz import WarpSZCodec
 
 FIELD_URL = "https://td.princeton.edu/sseung-archive/fafbv14-vf/v0"
 SCALE_KEY = "16_16_40"
@@ -153,8 +153,8 @@ def det_j(u: np.ndarray, h: float) -> np.ndarray:
     return (1 + dx_x) * (1 + dy_y) - dx_y * dy_x
 
 
-def codec(error_bound: float) -> WarpFieldCodec:
-    return WarpFieldCodec(
+def codec(error_bound: float) -> WarpSZCodec:
+    return WarpSZCodec(
         axis_roles=["component", "independent", "spatial", "spatial"],
         error_bound=error_bound,
         face_error_bound=error_bound / 4,
@@ -431,7 +431,7 @@ def main():
     ]
     errs = level_errors(root, a.levels, windows)
     root.attrs["ome"] = ome(a.name, levels, z0, y0, x0)
-    root.attrs["warpfield"] = {
+    root.attrs["warpsz"] = {
         "version": "0.2",
         "error_bound": a.error_bound,
         "levels": [

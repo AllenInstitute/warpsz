@@ -1,7 +1,7 @@
-"""warpfield vs zfp (fixed-accuracy) on the full ANTs fields.
+"""warpsz vs zfp (fixed-accuracy) on the full ANTs fields.
 
 zfp's `tolerance` is a loose upper bound: its realized error is usually far
-below it. So zfp is run at a sweep of tolerances and compared with warpfield at
+below it. So zfp is run at a sweep of tolerances and compared with warpsz at
 matched *realized* error, both max and RMS.
 
 Streams the field in k-slabs of one chunk row (64 planes) and keeps the last
@@ -12,12 +12,12 @@ that straddle chunks. For each codec setting it reports:
 - max and RMS error over all samples and components;
 - Jacobian violations (cells that drop to det J <= min_det or flip sign);
 - seams: the |error jump| between neighbours across a chunk boundary, mean and
-  max, and the mean divided by the same inside chunks. warpfield bounds the
+  max, and the mean divided by the same inside chunks. warpsz bounds the
   boundary jump by 2 * face_error_bound (eps / 2); zfp codes chunks
   independently with no such bound;
 - single-thread encode / decode time.
 
-Reads the lossless zstd store and the warpfield stores written by verify.py
+Reads the lossless zstd store and the warpsz stores written by verify.py
 straight from their chunk files, so zarr is not imported (zfpy 1.0.1.post0's
 version string breaks numcodecs inside zarr):
 
@@ -37,7 +37,7 @@ import numpy as np
 import zfpy
 import zstandard
 
-from warpfield import Config, core, jacobian
+from warpsz import Config, core, jacobian
 
 EPS = ("1um", "2.5um", "6.25um")
 ZFP_TOL_MM = (0.0005, 0.001, 0.002, 0.004, 0.008, 0.016, 0.032, 0.064)
@@ -53,7 +53,7 @@ class Store:
         self.shape = tuple(m["shape"])
         self.chunks = tuple(m["chunk_grid"]["configuration"]["chunk_shape"])
         self.codecs = m["codecs"]
-        wf = [c for c in self.codecs if c["name"] == "warpfield"]
+        wf = [c for c in self.codecs if c["name"] in ("warpsz", "warpfield")]
         self.cfg = Config.from_dict(wf[0]["configuration"]) if wf else None
         self.zstd = zstandard.ZstdDecompressor()
 
@@ -176,7 +176,7 @@ def run_field(out: Path, field: str) -> dict:
     wf = {e: Store(out / f"{field}_warpfield-eps{e}.zarr") for e in EPS}
     shape, ch = src.shape, src.chunks
     grid = [-(-s // c) for s, c in zip(shape, ch, strict=True)]
-    accs = {("warpfield", e): Acc(ch) for e in EPS}
+    accs = {("warpsz", e): Acc(ch) for e in EPS}
     accs |= {("zfp", t): Acc(ch) for t in ZFP_TOL_MM}
     raw_bytes = int(np.prod(shape)) * 4
     prev_orig = None
@@ -216,7 +216,7 @@ def run_field(out: Path, field: str) -> dict:
     rows = []
     for (codec, knob), acc in accs.items():
         r = dict(
-            codec=codec, setting=knob if codec == "warpfield" else f"tol {knob * 1e3:g} um"
+            codec=codec, setting=knob if codec == "warpsz" else f"tol {knob * 1e3:g} um"
         )
         r |= acc.result(raw_bytes, total)
         rows.append(r)

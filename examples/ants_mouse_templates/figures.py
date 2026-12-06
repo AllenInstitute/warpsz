@@ -4,7 +4,7 @@
 
 For three orthogonal mid-slices of each fixed template: the fixed template,
 magenta/green overlays of the fixed template with the moving template warped by
-the original NIfTI field and by the warpfield zarr, the difference of the two
+the original NIfTI field and by the warpsz zarr, the difference of the two
 warps, and the field difference |u_zarr - u_nifti| at those points.
 Only the field slabs the slices pass through are read.
 """
@@ -92,7 +92,7 @@ def main():
                 f"{key}: {moving.upper()} → {fixed.upper()}\naxis {s} mid-slice", fontsize=12
             )
     fig.suptitle(
-        "Allen mouse templates: ANTs fields as original NIfTI vs warpfield zarr, applied "
+        "Allen mouse templates: ANTs fields as original NIfTI vs warpsz zarr, applied "
         "ANTs/ITK-style (LPS, linear)\noverlay: fixed = magenta, warped moving = green",
         fontsize=16,
     )

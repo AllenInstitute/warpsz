@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from warpfield import Config, chunked, inverse, synth
+from warpsz import Config, chunked, inverse, synth
 
 
 @pytest.fixture(scope="module")

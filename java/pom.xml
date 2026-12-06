@@ -4,14 +4,14 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>org.warpfield</groupId>
-  <artifactId>warpfield</artifactId>
+  <groupId>io.github.alleninstitute</groupId>
+  <artifactId>warpsz</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
 
-  <name>warpfield</name>
+  <name>warpsz</name>
   <description>Error-bounded, seam-free compression of registration displacement fields
-    (the zarr v3 warpfield codec), via JNI bindings to the Rust implementation.</description>
+    (the zarr v3 warpsz codec), via JNI bindings to the Rust implementation.</description>
 
   <licenses>
     <license>
@@ -29,7 +29,7 @@
     <junit.version>5.10.2</junit.version>
     <!-- Where the tests load the native library from when it is not packaged:
          the cargo build in ../rust (see build_native.sh). -->
-    <warpfield.library.dir>${project.basedir}/../rust/target/release</warpfield.library.dir>
+    <warpsz.library.dir>${project.basedir}/../rust/target/release</warpsz.library.dir>
   </properties>
 
   <dependencies>
@@ -58,7 +58,7 @@
       <resource>
         <directory>src/main/resources</directory>
       </resource>
-      <!-- native/org/warpfield/native/<os>-<arch>/<library>, filled by
+      <!-- native/io/github/alleninstitute/warpsz/native/<os>-<arch>/<library>, filled by
            build_native.sh (one platform) or CI (all platforms) -->
       <resource>
         <directory>native</directory>
@@ -81,7 +81,7 @@
         <version>3.2.5</version>
         <configuration>
           <systemPropertyVariables>
-            <warpfield.library.dir>${warpfield.library.dir}</warpfield.library.dir>
+            <warpsz.library.dir>${warpsz.library.dir}</warpsz.library.dir>
           </systemPropertyVariables>
         </configuration>
       </plugin>

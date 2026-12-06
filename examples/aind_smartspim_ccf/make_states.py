@@ -96,7 +96,8 @@ def field_layer(out: Path, base_url: str, store: str, name: str, visible: bool =
     zj = json.loads((src / "zarr.json").read_text())
     ms = zj["attributes"]["ome"]["multiscales"][0]
     ms["datasets"] = ms["datasets"][:1]
-    zj["attributes"].get("warpfield", {}).pop("levels", None)
+    for k in ("warpsz", "warpfield"):
+        zj["attributes"].get(k, {}).pop("levels", None)
     h = ms["datasets"][0]["coordinateTransformations"][0]["transformations"][0]["scale"][1]
     rel = Path("fields_s0") / store.replace("/coordinateTransformations/", "_")
     dst = out / rel

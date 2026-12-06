@@ -1,4 +1,4 @@
-"""Convert the two ANTs fields to warpfield-zarr and verify them, chunk by chunk.
+"""Convert the two ANTs fields to warpsz-zarr and verify them, chunk by chunk.
 
     verify.py ATLAS_DIR FORWARD.nii.gz INVERSE.nii.gz OUTDIR [--eps 0.001 0.0025 0.00625]
 
@@ -6,7 +6,7 @@ Nothing is loaded whole: the NIfTI fields are read in k-slabs (with indexed_gzip
 seeking), zarr stores region by region, templates through memory maps.
 
 1. Convert each field once, slab by slab, into a lossless zstd-19 zarr and one
-   warpfield zarr per error bound (mm).
+   warpsz zarr per error bound (mm).
 2. Field check per k-slab (+1 plane overlap): max / RMS error, det J of every
    cell, Jacobian violations (min_det 0.1 or a sign change).
 3. Warp check per slab of the fixed template: the moving template warped with
@@ -37,8 +37,8 @@ from streaming import (
     slab_axis,
 )
 
-from warpfield import jacobian
-from zarr_warpfield import WarpFieldCodec
+from warpsz import jacobian
+from zarr_warpsz import WarpSZCodec
 
 MIN_DET = 0.1
 SLAB = 64
@@ -72,7 +72,7 @@ def convert(src: NiftiField, out: Path, key: str, eps_list, chunks=64):
         if eps is None:
             z = zarr.create_array(path, compressors=zarr.codecs.ZstdCodec(level=19), **kw)
         else:
-            codec = WarpFieldCodec(
+            codec = WarpSZCodec(
                 axis_roles=["spatial", "spatial", "spatial", "component"],
                 error_bound=eps,
                 jacobian={"grid_spacing": spacing, "min_det": MIN_DET},
@@ -280,7 +280,7 @@ def main():
     rt = {}
     for label, f, i in (
         ("original NIfTI", "forward", "inverse"),
-        ("warpfield 2.5 um", "forward_2.5", "inverse_2.5"),
+        ("warpsz 2.5 um", "forward_2.5", "inverse_2.5"),
     ):
         if f not in fields or i not in fields:
             continue
