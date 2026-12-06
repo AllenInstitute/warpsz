@@ -153,7 +153,7 @@ def test_bytes_match_zarr_chunks(tmp_path):
     z[...] = u
     tiles = encode_tiles(u, TILES, CFG, key=zarr_chunk_key)
     on_disk = {
-        str(p.relative_to(path)): p.read_bytes()
+        p.relative_to(path).as_posix(): p.read_bytes()
         for p in path.rglob("*")
         if p.is_file() and p.name != "zarr.json"
     }

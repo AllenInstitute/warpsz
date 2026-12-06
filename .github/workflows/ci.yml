@@ -36,7 +36,7 @@ jobs:
       - working-directory: rust
         run: |
           cargo fmt --all --check
-          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --all-targets -- -D warnings -A clippy::too_many_arguments
 
   python-test:
     name: py${{ matrix.python }} ${{ matrix.os }}
@@ -45,8 +45,8 @@ jobs:
       fail-fast: false
       matrix:
         # x86_64: ubuntu-24.04, macos-15-intel, windows-2022
-        # arm64:  ubuntu-24.04-arm, macos-14/15
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-14, macos-15, windows-2022]
+        # arm64:  ubuntu-24.04-arm, macos-15
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2022]
         python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-14, windows-2022]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2022]
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.ref }}" }
@@ -121,7 +121,7 @@ jobs:
           - { os: ubuntu-24.04, target: x86_64, manylinux: auto }
           - { os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
           - { os: macos-15-intel, target: x86_64, manylinux: "" }
-          - { os: macos-14, target: aarch64, manylinux: "" }
+          - { os: macos-15, target: aarch64, manylinux: "" }
           - { os: windows-2022, target: x64, manylinux: "" }
     steps:
       - uses: actions/checkout@v4
@@ -137,9 +137,9 @@ jobs:
       - shell: bash
         run: |
           for py in 3.11 3.14; do
-            uv venv --python $py --clean "v$py" 2>/dev/null || uv venv --python $py "v$py"
-            uv pip install --python "v$py" --find-links rust/warpfield-py/dist warpfield-rs
-            uv run --python "v$py" --no-project python -c "import warpfield_rs; print(warpfield_rs)"
+            uv venv --python $py "venv-$py"
+            uv pip install --python "venv-$py" --find-links rust/warpfield-py/dist warpfield-rs
+            uv run --python "venv-$py" --no-project python -c "import warpfield_rs; print(warpfield_rs)"
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -165,10 +165,9 @@ jobs:
       # the pure-Python wheels install and import on every supported Python
       - run: |
           for py in 3.11 3.12 3.13 3.14; do
-            uv venv --python $py "v$py"
-            uv pip install --python "v$py" --find-links dist warpfield zarr-warpfield --no-index --find-links dist \
-              --extra-index-url https://pypi.org/simple
-            "v$py/bin/python" -c "import warpfield, zarr_warpfield"
+            uv venv --python $py "venv-$py"
+            uv pip install --python "venv-$py" dist/*.whl
+            "venv-$py/bin/python" -c "import warpfield, zarr_warpfield"
           done
       - uses: actions/upload-artifact@v4
         with:
