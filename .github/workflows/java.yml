@@ -18,7 +18,6 @@ jobs:
       matrix:
         include:
           - { runner: macos-15, platform: macos-aarch64, lib: libwarpfield_jni.dylib }
-          - { runner: macos-15-intel, platform: macos-x86_64, lib: libwarpfield_jni.dylib }
           # Linux libraries target glibc 2.17 (via zig) so they load on old clusters too
           - { runner: ubuntu-24.04, platform: linux-x86_64, lib: libwarpfield_jni.so, zig: x86_64-unknown-linux-gnu.2.17 }
           - { runner: ubuntu-24.04-arm, platform: linux-aarch64, lib: libwarpfield_jni.so, zig: aarch64-unknown-linux-gnu.2.17 }
@@ -57,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
+        runner: [macos-15, ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
         java: ["8", "21"]
         exclude:
           - { runner: macos-15, java: "8" } # no Java 8 build for Apple silicon from temurin

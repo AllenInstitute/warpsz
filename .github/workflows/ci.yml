@@ -44,9 +44,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # x86_64: ubuntu-24.04, macos-15-intel, windows-2022
+        # x86_64: ubuntu-24.04, windows-2022
         # arm64:  ubuntu-24.04-arm, macos-15
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2022]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
         python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2022]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.ref }}" }
@@ -120,7 +120,6 @@ jobs:
         include:
           - { os: ubuntu-24.04, target: x86_64, manylinux: auto }
           - { os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
-          - { os: macos-15-intel, target: x86_64, manylinux: "" }
           - { os: macos-15, target: aarch64, manylinux: "" }
           - { os: windows-2022, target: x64, manylinux: "" }
     steps:
