@@ -1,6 +1,7 @@
 # Native libraries for the Java bindings on every platform, then one jar with all
 # of them. The Java tests run against each platform's library on Java 8 (the
-# bytecode target, as for n5 / n5-zarr / zarr-java) and Java 21.
+# bytecode target, as for n5 / n5-zarr / zarr-java) and Java 21. PRs build/test only Linux x64
+# and Windows; the full platform matrix and the jar run nightly and on release (`full: true`).
 name: java
 
 on:
@@ -10,18 +11,17 @@ on:
     paths: ["rust/**", "java/**", ".github/workflows/java.yml"]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
 
 jobs:
   native:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { runner: macos-15, platform: macos-aarch64, lib: libwarpfield_jni.dylib }
-          # Linux libraries target glibc 2.17 (via zig) so they load on old clusters too
-          - { runner: ubuntu-24.04, platform: linux-x86_64, lib: libwarpfield_jni.so, zig: x86_64-unknown-linux-gnu.2.17 }
-          - { runner: ubuntu-24.04-arm, platform: linux-aarch64, lib: libwarpfield_jni.so, zig: aarch64-unknown-linux-gnu.2.17 }
-          - { runner: windows-2022, platform: windows-x86_64, lib: warpfield_jni.dll }
+        include: ${{ fromJSON(inputs.full == true && '[{"runner":"macos-15","platform":"macos-aarch64","lib":"libwarpfield_jni.dylib"},{"runner":"ubuntu-24.04","platform":"linux-x86_64","lib":"libwarpfield_jni.so","zig":"x86_64-unknown-linux-gnu.2.17"},{"runner":"ubuntu-24.04-arm","platform":"linux-aarch64","lib":"libwarpfield_jni.so","zig":"aarch64-unknown-linux-gnu.2.17"},{"runner":"windows-2022","platform":"windows-x86_64","lib":"warpfield_jni.dll"}]' || '[{"runner":"ubuntu-24.04","platform":"linux-x86_64","lib":"libwarpfield_jni.so","zig":"x86_64-unknown-linux-gnu.2.17"},{"runner":"windows-2022","platform":"windows-x86_64","lib":"warpfield_jni.dll"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -56,10 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
-        java: ["8", "21"]
-        exclude:
-          - { runner: macos-15, java: "8" } # no Java 8 build for Apple silicon from temurin
+        include: ${{ fromJSON(inputs.full == true && '[{"runner":"macos-15","java":"21"},{"runner":"ubuntu-24.04","java":"8"},{"runner":"ubuntu-24.04","java":"21"},{"runner":"ubuntu-24.04-arm","java":"8"},{"runner":"ubuntu-24.04-arm","java":"21"},{"runner":"windows-2022","java":"8"},{"runner":"windows-2022","java":"21"}]' || '[{"runner":"ubuntu-24.04","java":"8"},{"runner":"ubuntu-24.04","java":"21"},{"runner":"windows-2022","java":"21"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +74,7 @@ jobs:
         run: mvn -B test "-Dwarpfield.library.dir="
 
   jar:
+    if: inputs.full == true
     needs: test
     runs-on: ubuntu-24.04
     steps:

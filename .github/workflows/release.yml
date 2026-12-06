@@ -52,10 +52,12 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.bump.outputs.tag }}
+      full: true
 
   java:
     needs: bump
     uses: ./.github/workflows/java.yml
+    with: { full: true }
 
   publish-pypi:
     needs: [bump, ci]
