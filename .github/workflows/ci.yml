@@ -108,7 +108,7 @@ jobs:
           npm pack
       # bit-identical to the numpy reference
       - run: uv sync && uv run pytest tests/test_wasm.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-tarball
           path: rust/warpsz-wasm/js/*.tgz
@@ -138,7 +138,7 @@ jobs:
             uv pip install --python "venv-$py" --find-links rust/warpsz-py/dist warpsz-rs
             uv run --python "venv-$py" --no-project python -c "import warpsz_rs; print(warpsz_rs)"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels-warpsz-rs-${{ matrix.os }}
           path: rust/warpsz-py/dist/*.whl
@@ -166,7 +166,7 @@ jobs:
             uv pip install --python "venv-$py" dist/*.whl
             "venv-$py/bin/python" -c "import warpsz, zarr_warpsz"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-python
           path: dist/*
