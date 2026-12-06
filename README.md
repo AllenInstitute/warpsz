@@ -1,9 +1,10 @@
 # warpsz
 
 Experimental, error-bounded, seam-free lossy compression of **registration
-displacement fields**: on its own, on any tiling, or as a Zarr v3 codec. It
-ships with a procedural synthetic-data generator that covers 2D, stacked-2D,
-3D, stacked-3D-over-time and 4D fields with sharp discontinuities.
+displacement fields** based on the SZ family of algorithms: on its own,
+on any tiling, or as a Zarr v3 codec. It ships with a procedural synthetic-data
+generator that covers 2D, stacked-2D, 3D, stacked-3D-over-time and 4D fields
+with sharp discontinuities.
 
 > **Renamed from `warpfield`.** The name `warpfield` on PyPI belongs to an unrelated
 > registration library, so every package, module and the zarr codec are now `warpsz`.
