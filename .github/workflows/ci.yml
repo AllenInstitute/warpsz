@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - uses: dtolnay/rust-toolchain@stable
         with: { components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@v2
@@ -53,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with: { python-version: "${{ matrix.python }}", enable-cache: true }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -97,7 +97,7 @@ jobs:
           node-version: "22.18"
           cache: npm
           cache-dependency-path: rust/warpsz-wasm/js/package-lock.json
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - working-directory: rust/warpsz-wasm/js
         run: |
           npm ci
@@ -130,7 +130,7 @@ jobs:
           working-directory: rust/warpsz-py
           args: --release --out dist
       # abi3 wheel: install and import on the oldest and newest supported Python
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - shell: bash
         run: |
           for py in 3.11 3.14; do
@@ -148,7 +148,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - uses: PyO3/maturin-action@v1
         with:
           command: sdist
