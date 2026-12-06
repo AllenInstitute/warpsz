@@ -34,7 +34,7 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
       - uses: astral-sh/setup-uv@v5
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: "22.18" }
       - name: bump
         id: bump
@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: npm-tarball, path: npm }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22.18"
           registry-url: https://registry.npmjs.org
