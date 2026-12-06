@@ -32,6 +32,7 @@ packages = ["src/warpsz"]
 [dependency-groups]
 dev = [
   "pytest>=8",
+  "pytest-xdist>=3",
   "zarr>=3",
   "zarr-warpsz",
   "ruff>=0.6",
