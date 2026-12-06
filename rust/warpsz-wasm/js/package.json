@@ -1,5 +1,5 @@
 {
-  "name": "@warpsz/wasm",
+  "name": "@alleninstitute/warpsz",
   "version": "0.1.0",
   "description": "warpsz codec (error-bounded, seam-free registration-field compression) in WebAssembly",
   "license": "Apache-2.0",
