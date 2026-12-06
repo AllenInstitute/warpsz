@@ -3,7 +3,11 @@
 import numpy as np
 import pytest
 
+from _presets import small
 from warpsz import Config, JacobianConfig, chunked, jacobian, seams, synth
+
+# the 3-D+ presets take 5-13 s each on the pure-Python backend
+LARGE = ("3d", "3d_time_stack", "4d")
 
 MIN_DET = 0.1
 
@@ -16,10 +20,15 @@ def configs(p):
     }
 
 
-@pytest.fixture(scope="module", params=synth.PRESET_NAMES)
+@pytest.fixture(
+    scope="module",
+    params=[
+        pytest.param(n, marks=pytest.mark.slow_python) if n in LARGE else n
+        for n in synth.PRESET_NAMES
+    ],
+)
 def case(request):
-    p = synth.preset(request.param, "small")
-    u, lab = p.full()
+    p, u, lab = small(request.param)
     # the baseline is a naive chunked SZ-style coder: uniform bounds everywhere
     sched = {"warpsz": None, "baseline": (1.0, 1.0)}
     out = {

@@ -3,6 +3,7 @@ import pytest
 
 zarr = pytest.importorskip("zarr")
 
+from _presets import small  # noqa: E402
 from zarr_warpsz import WarpSZCodec, WarpSZSpecError, synth  # noqa: E402
 from zarr_warpsz.codec import CODEC_NAME  # noqa: E402
 
@@ -24,8 +25,7 @@ def make(store, u, chunks, codec, shards=None):
 
 @pytest.mark.parametrize("name", synth.PRESET_NAMES)
 def test_zarr_roundtrip(tmp_path, name):
-    p = synth.preset(name, "small")
-    u, _ = p.full()
+    p, u, _ = small(name)
     codec = WarpSZCodec(axis_roles=p.axis_roles, error_bound=0.25)
     b = make(zarr.storage.LocalStore(tmp_path / "a.zarr"), u, p.chunks, codec)
     assert np.abs(b[...] - u).max() <= 0.25
@@ -35,8 +35,7 @@ def test_zarr_roundtrip(tmp_path, name):
 
 
 def test_sharded(tmp_path):
-    p = synth.preset("3d", "small")
-    u, _ = p.full()
+    p, u, _ = small("3d")
     codec = WarpSZCodec(
         axis_roles=p.axis_roles,
         error_bound=0.1,
@@ -104,8 +103,7 @@ def test_reads_stores_written_as_warpfield(tmp_path):
     """Stores written before the rename name the codec "warpfield"; they still open."""
     import json
 
-    p = synth.preset("3d", "small")
-    u, _ = p.full()
+    p, u, _ = small("3d")
     path = tmp_path / "old.zarr"
     make(str(path), u, p.chunks, WarpSZCodec(axis_roles=p.axis_roles, error_bound=0.25))
     meta = json.loads((path / "zarr.json").read_text())
