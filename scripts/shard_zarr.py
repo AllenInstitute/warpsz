@@ -1,7 +1,7 @@
 """Repack a zarr v3 store (an array, a field, or a whole scene) into sharded
 arrays: each array's chunks are gathered into `sharding_indexed` shards of
 N x N x N chunks. The chunk bytes are moved, not decoded: the inner codec chain
-is the array's original one (warpfield, blosc, ...), so every inner chunk is
+is the array's original one (warpsz, blosc, ...), so every inner chunk is
 byte-for-byte the chunk it was, and the array decodes to exactly the same
 values. Group metadata and everything else is copied as it is.
 

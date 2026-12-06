@@ -42,7 +42,7 @@ The zarr layout:
 - the components are index-aligned, an exact signed permutation of LPS, so
   the conversion is lossless;
 - the voxel → LPS affine is stored in `attributes.ants_displacement_field`;
-- the codec is `warpfield` with chunks 64³×3 and `jacobian.min_det` 0.1.
+- the codec is `warpsz` with chunks 64³×3 and `jacobian.min_det` 0.1.
 
 For viewers, the fields are also written as an OME-Zarr 0.6 scene
 (RFC-5 coordinate transformations):
@@ -65,7 +65,7 @@ spim_stpt_ants.zarr/              ome.scene: the two template spaces and a "bije
   - `c` has `"type": "displacement"`. Its components are displacements in mm
     along the array axes of the coordinate system `intrinsic`.
   - An affine maps `intrinsic` to the templates' `mm RAS`.
-  - `attributes.warpfield` holds what OME-Zarr has no place for: the error
+  - `attributes.warpsz` holds what OME-Zarr has no place for: the error
     bound, each level's measured interpolation error, and the bounds array.
 - **The bijection's forward transformation** maps an STPT point to SPIM
   space: affine to `intrinsic`, the forward field's `displacements`, then the
@@ -80,13 +80,13 @@ spim_stpt_ants.zarr/              ome.scene: the two template spaces and a "bije
 | field | store | size | vs raw | vs `.nii.gz` | max error | NCC(warp, NIfTI warp) | mean / max image diff | Jacobian violations |
 |---|---|---|---|---|---|---|---|---|
 | forward | zstd-19, lossless | 871 MB | 1.6× | 1.2× | 0 | 1 | 0 | 0 |
-| forward | warpfield ε = 1 µm | 4.8 MB | 293× | 218× | 1.000 µm | 0.999987 | 0.05% / 4.6% | 0 |
-| forward | warpfield ε = 2.5 µm | 2.9 MB | 485× | 361× | 2.500 µm | 0.999928 | 0.13% / 12% | 0 |
-| forward | warpfield ε = 6.25 µm | 1.9 MB | 731× | 544× | 6.250 µm | 0.999562 | 0.32% / 27% | 0 |
+| forward | warpsz ε = 1 µm | 4.8 MB | 293× | 218× | 1.000 µm | 0.999987 | 0.05% / 4.6% | 0 |
+| forward | warpsz ε = 2.5 µm | 2.9 MB | 485× | 361× | 2.500 µm | 0.999928 | 0.13% / 12% | 0 |
+| forward | warpsz ε = 6.25 µm | 1.9 MB | 731× | 544× | 6.250 µm | 0.999562 | 0.32% / 27% | 0 |
 | inverse | zstd-19, lossless | 958 MB | 2.9× | 1.6× | 0 | 1 | 0 | 0 |
-| inverse | warpfield ε = 1 µm | 5.9 MB | 467× | 261× | 1.000 µm | 0.999987 | 0.05% / 8% | 0 |
-| inverse | warpfield ε = 2.5 µm | 3.7 MB | 739× | 413× | 2.500 µm | 0.999926 | 0.12% / 19% | 0 |
-| inverse | warpfield ε = 6.25 µm | 2.5 MB | 1098× | 613× | 6.250 µm | 0.999553 | 0.30% / 50% | 0 |
+| inverse | warpsz ε = 1 µm | 5.9 MB | 467× | 261× | 1.000 µm | 0.999987 | 0.05% / 8% | 0 |
+| inverse | warpsz ε = 2.5 µm | 3.7 MB | 739× | 413× | 2.500 µm | 0.999926 | 0.12% / 19% | 0 |
+| inverse | warpsz ε = 6.25 µm | 2.5 MB | 1098× | 613× | 6.250 µm | 0.999553 | 0.30% / 50% | 0 |
 
 - **Error** is the maximum absolute error over all samples and components.
 - **Image differences** are fractions of the moving template's intensity range,

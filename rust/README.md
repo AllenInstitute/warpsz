@@ -1,25 +1,25 @@
-# warpfield in Rust
+# warpsz in Rust
 
-A Rust implementation of the zarr v3 `warpfield` codec, with Python,
+A Rust implementation of the zarr v3 `warpsz` codec, with Python,
 WebAssembly/TypeScript and Java bindings. It is a line-for-line port of the numpy
-reference in `src/warpfield`: same float64 operation order, same visiting
+reference in `src/warpsz`: same float64 operation order, same visiting
 order, round-half-even quantization. So it emits the same quantization codes and
 class lists, and decodes to bit-identical values. The byte format is the one in
 the spec; only the zstd frames can differ between zstd libraries and levels.
 
 ```
 rust/
-├── warpfield/          core crate: encode / decode, no Python or JS dependencies
-├── warpfield-py/       PyO3 module `warpfield_rs`, package `warpfield-rs` (maturin, abi3 >= 3.11)
-├── warpfield-wasm/     wasm32 cdylib with a plain C ABI
-│   └── js/             TypeScript wrapper, package `@warpfield/wasm`
-└── warpfield-jni/      JNI cdylib `warpfield_jni`, the native half of ../java (org.warpfield.Warpfield)
+├── warpsz/          core crate: encode / decode, no Python or JS dependencies
+├── warpsz-py/       PyO3 module `warpsz_rs`, package `warpsz-rs` (maturin, abi3 >= 3.11)
+├── warpsz-wasm/     wasm32 cdylib with a plain C ABI
+│   └── js/             TypeScript wrapper, package `@warpsz/wasm`
+└── warpsz-jni/      JNI cdylib `warpsz_jni`, the native half of ../java (io.github.alleninstitute.warpsz.WarpSZ)
 ```
 
 ## Core crate
 
 ```rust
-use warpfield::{Config, EncodeOptions, JacobianConfig, Role, decode, encode};
+use warpsz::{Config, EncodeOptions, JacobianConfig, Role, decode, encode};
 
 let shape = [64, 64, 64, 3];                       // one chunk, C order
 let mut cfg = Config::new(
@@ -47,26 +47,26 @@ schedule (`Schedule { alpha, beta }`, both ≥ 1); `None` (the default) tunes it
 per chunk. The decoder reads it from the chunk header.
 
 ```sh
-cargo test -p warpfield                                         # libzstd
-cargo test -p warpfield --no-default-features --features zstd-pure,json
+cargo test -p warpsz                                         # libzstd
+cargo test -p warpsz --no-default-features --features zstd-pure,json
 ```
 
 ## Python
 
 ```sh
-uv sync --extra fast        # from the repo root; or: pip install ./rust/warpfield-py
+uv sync --extra fast        # from the repo root; or: pip install ./rust/warpsz-py
 ```
 
-`warpfield.encode` / `decode` (and so the tiles helpers and the zarr codec) use
-the Rust backend whenever `warpfield_rs` imports. Set `WARPFIELD_BACKEND=python` to
+`warpsz.encode` / `decode` (and so the tiles helpers and the zarr codec) use
+the Rust backend whenever `warpsz_rs` imports. Set `WARPSZ_BACKEND=python` to
 force numpy, or pass `backend="rust" | "python"` per call. The GIL is
-released, and `WarpFieldCodec` codes chunks with `asyncio.to_thread`, so zarr
+released, and `WarpSZCodec` codes chunks with `asyncio.to_thread`, so zarr
 reads decode in parallel.
 
 The low-level module:
 
 ```python
-import json, warpfield_rs as rs
+import json, warpsz_rs as rs
 buf, classes, n_codes, n_tight, n_verbatim, rounds = rs.encode(arr, json.dumps(cfg), classes=True, effort="fast", zstd_level=None, schedule=None)
 out = rs.decode(buf, arr.shape, "float32", json.dumps(cfg))
 rs.decode_into(buf, out_array, json.dumps(cfg))    # into an existing C-contiguous array
@@ -79,24 +79,24 @@ classes and decoded bits. It covers every preset, predictor, boundary mode,
 ## WebAssembly / TypeScript
 
 ```sh
-cd rust/warpfield-wasm/js
+cd rust/warpsz-wasm/js
 npm install
-npm run build:wasm       # cargo build --target wasm32-unknown-unknown → warpfield.wasm (~390 KB)
+npm run build:wasm       # cargo build --target wasm32-unknown-unknown → warpsz.wasm (~390 KB)
 npm run build            # tsc → dist/
 npm test                 # node --test (node >= 22.18 runs the .ts directly)
 ```
 
 ```ts
-import { WarpField } from "@warpfield/wasm";
+import { WarpSZ } from "@warpsz/wasm";
 
-const wf = await WarpField.instantiate(fetch(new URL("warpfield.wasm", import.meta.url)));
-const config = zarrMetadata.codecs.find((c) => c.name === "warpfield").configuration;
+const wf = await WarpSZ.instantiate(fetch(new URL("warpsz.wasm", import.meta.url)));
+const config = zarrMetadata.codecs.find((c) => c.name === "warpsz").configuration;
 const field = wf.decode(chunkBytes, [64, 64, 64, 3], "float32", config);   // Float32Array
 const bytes = wf.encode(field, [64, 64, 64, 3], config);
 ```
 
 The module has no imports. It exports `wf_alloc`/`wf_free`, `wf_decode`,
-`wf_encode` and error/result accessors (see `warpfield-wasm/src/lib.rs`), so
+`wf_encode` and error/result accessors (see `warpsz-wasm/src/lib.rs`), so
 it can also be loaded without the wrapper, for example from Neuroglancer's
 worker-side codec registry. `tests/test_wasm.py` runs it under node. The test
 decodes Python-encoded chunks and compares the bits, and checks that

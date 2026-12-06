@@ -1,4 +1,4 @@
-"""Rate-distortion sweep: zfp fixed-accuracy at loosened tolerances vs warpfield.
+"""Rate-distortion sweep: zfp fixed-accuracy at loosened tolerances vs warpsz.
 
 zfp's `tolerance` is a loose upper bound; its realized error is usually far below it.
 This sweeps the tolerance upward and reports the *realized* error so the codecs can
@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from benchmark import MIN_DET, cross_chunk, zfp_roundtrip
-from warpfield import Config, JacobianConfig, chunked, jacobian, seams, synth
+from warpsz import Config, JacobianConfig, chunked, jacobian, seams, synth
 
 ZFP_TOL = [0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
 WF_EPS = [0.1, 0.25, 0.5, 1.0]
@@ -49,7 +49,7 @@ def run(scale, out):
         h = (p.spacing,) * p.ks
         axes = tuple(i for i, r in enumerate(p.axis_roles) if r in ("spatial", "smooth"))
         d0 = jacobian.det_jacobian(u, u.ndim - 1, p.spatial_axes, h)
-        todo = [("warpfield", e) for e in WF_EPS] + [("zfp", t) for t in ZFP_TOL]
+        todo = [("warpsz", e) for e in WF_EPS] + [("zfp", t) for t in ZFP_TOL]
         for codec, knob in todo:
             if codec == "zfp":
                 dec, nbytes, _, _ = zfp_roundtrip(u, p.chunks, knob)

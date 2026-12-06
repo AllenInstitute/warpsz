@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from warpfield import Config, JacobianConfig, _backend, chunked, core, synth
-from warpfield import format as fmt
+from warpsz import Config, JacobianConfig, _backend, chunked, core, synth
+from warpsz import format as fmt
 
-pytestmark = pytest.mark.skipif(not _backend.available(), reason="zarr-warpfield-rs not built")
+pytestmark = pytest.mark.skipif(not _backend.available(), reason="zarr-warpsz-rs not built")
 
 
 def _bits(a: np.ndarray) -> np.ndarray:
@@ -99,18 +99,18 @@ def test_edge_cases_identical():
 def test_rust_errors():
     cfg = Config(("spatial", "spatial", "component"), 0.25)
     buf = core.encode(np.zeros((8, 8, 2), np.float32), cfg, backend="rust")
-    with pytest.raises(fmt.WarpFieldFormatError):
+    with pytest.raises(fmt.WarpSZFormatError):
         core.decode(buf[:-3], (8, 8, 2), np.float32, cfg, backend="rust")
-    with pytest.raises(fmt.WarpFieldFormatError):
+    with pytest.raises(fmt.WarpSZFormatError):
         core.decode(buf, (8, 9, 2), np.float32, cfg, backend="rust")
-    with pytest.raises(fmt.WarpFieldFormatError):
+    with pytest.raises(fmt.WarpSZFormatError):
         core.decode(b"XXXX" + buf[4:], (8, 8, 2), np.float32, cfg, backend="rust")
-    with pytest.raises(core.WarpFieldSpecError):
+    with pytest.raises(core.WarpSZSpecError):
         core.encode(np.zeros((8, 8), np.float32), cfg, backend="rust")
 
 
 def test_min_classes_identical():
-    from warpfield.core import TIGHT, VERBATIM
+    from warpsz.core import TIGHT, VERBATIM
 
     p, blk = _first_chunk("3d")
     cfg = Config(p.axis_roles, 0.25, jacobian=JacobianConfig((float(p.spacing),) * p.ks, 0.1))
@@ -130,7 +130,7 @@ def test_min_classes_identical():
 
 
 def test_tight_ladder_identical():
-    from warpfield.core import VERBATIM, tight_class
+    from warpsz.core import VERBATIM, tight_class
 
     p, blk = _first_chunk("3d")
     lad = (0.25 / 8, 0.25 / 32, 0.25 / 128)
@@ -158,9 +158,9 @@ def test_tight_ladder_identical():
     # a configuration without those tiers cannot decode the chunk
     short = Config(p.axis_roles, 0.25, jacobian=JacobianConfig((float(p.spacing),) * p.ks, 0.1))
     for backend in ("python", "rust"):
-        with pytest.raises(fmt.WarpFieldFormatError):
+        with pytest.raises(fmt.WarpSZFormatError):
             core.decode(rb, blk.shape, blk.dtype, short, backend=backend)
-        with pytest.raises(core.WarpFieldSpecError):
+        with pytest.raises(core.WarpSZSpecError):
             core.encode(blk, short, backend=backend, min_classes=m)
 
 
@@ -203,5 +203,5 @@ def test_effort_rejected():
     p, blk = _first_chunk("3d")
     cfg = Config(p.axis_roles, 0.25)
     for backend in ("python", "rust"):
-        with pytest.raises(core.WarpFieldSpecError):
+        with pytest.raises(core.WarpSZSpecError):
             core.encode(blk, cfg, backend=backend, effort="slow")

@@ -58,13 +58,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: rust, key: "py${{ matrix.python }}" }
-      # the workspace pulls in plugins/zarr and builds warpfield-rs with maturin
+      # the workspace pulls in plugins/zarr and builds warpsz-rs with maturin
       - run: uv sync --python ${{ matrix.python }}
       - run: uv run pytest
       # and the pure-Python fallback (no Rust extension installed)
-      - name: pytest without warpfield-rs
+      - name: pytest without warpsz-rs
         run: |
-          uv pip uninstall warpfield-rs
+          uv pip uninstall warpsz-rs
           uv run --no-sync pytest tests/test_core.py tests/test_roundtrip.py tests/test_presets.py tests/test_tiles.py
 
   rust-test:
@@ -81,7 +81,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: rust }
       - working-directory: rust
-        run: cargo test -p warpfield --release
+        run: cargo test -p warpsz --release
 
   wasm:
     runs-on: ubuntu-24.04
@@ -96,9 +96,9 @@ jobs:
         with:
           node-version: "22.18"
           cache: npm
-          cache-dependency-path: rust/warpfield-wasm/js/package-lock.json
+          cache-dependency-path: rust/warpsz-wasm/js/package-lock.json
       - uses: astral-sh/setup-uv@v5
-      - working-directory: rust/warpfield-wasm/js
+      - working-directory: rust/warpsz-wasm/js
         run: |
           npm ci
           npm run build:wasm
@@ -111,10 +111,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: npm-tarball
-          path: rust/warpfield-wasm/js/*.tgz
+          path: rust/warpsz-wasm/js/*.tgz
 
   wheels-rs:
-    name: wheel warpfield-rs ${{ matrix.target }}
+    name: wheel warpsz-rs ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -127,7 +127,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          working-directory: rust/warpfield-py
+          working-directory: rust/warpsz-py
           args: --release --out dist
       # abi3 wheel: install and import on the oldest and newest supported Python
       - uses: astral-sh/setup-uv@v5
@@ -135,13 +135,13 @@ jobs:
         run: |
           for py in 3.11 3.14; do
             uv venv --python $py "venv-$py"
-            uv pip install --python "venv-$py" --find-links rust/warpfield-py/dist warpfield-rs
-            uv run --python "venv-$py" --no-project python -c "import warpfield_rs; print(warpfield_rs)"
+            uv pip install --python "venv-$py" --find-links rust/warpsz-py/dist warpsz-rs
+            uv run --python "venv-$py" --no-project python -c "import warpsz_rs; print(warpsz_rs)"
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-warpfield-rs-${{ matrix.os }}
-          path: rust/warpfield-py/dist/*.whl
+          name: wheels-warpsz-rs-${{ matrix.os }}
+          path: rust/warpsz-py/dist/*.whl
 
   sdists:
     runs-on: ubuntu-24.04
@@ -152,19 +152,19 @@ jobs:
       - uses: PyO3/maturin-action@v1
         with:
           command: sdist
-          working-directory: rust/warpfield-py
+          working-directory: rust/warpsz-py
           args: --out dist
       - run: |
           uv build --out-dir dist
-          uv build --package zarr-warpfield --out-dir dist
-          cp rust/warpfield-py/dist/*.tar.gz dist/
+          uv build --package zarr-warpsz --out-dir dist
+          cp rust/warpsz-py/dist/*.tar.gz dist/
           ls dist
       # the pure-Python wheels install and import on every supported Python
       - run: |
           for py in 3.11 3.12 3.13 3.14; do
             uv venv --python $py "venv-$py"
             uv pip install --python "venv-$py" dist/*.whl
-            "venv-$py/bin/python" -c "import warpfield, zarr_warpfield"
+            "venv-$py/bin/python" -c "import warpsz, zarr_warpsz"
           done
       - uses: actions/upload-artifact@v4
         with:

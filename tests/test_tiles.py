@@ -1,10 +1,10 @@
-"""Tile-by-tile coding without zarr (warpfield.tiles)."""
+"""Tile-by-tile coding without zarr (warpsz.tiles)."""
 
 import numpy as np
 import pytest
 
-from warpfield import Config, JacobianConfig, WarpFieldSpecError, decode, encode
-from warpfield.tiles import (
+from warpsz import Config, JacobianConfig, WarpSZSpecError, decode, encode
+from warpsz.tiles import (
     decode_tiles,
     encode_tiles,
     iter_tiles,
@@ -131,13 +131,13 @@ def test_parallel_matches_serial():
 
 
 def test_component_axis_must_be_whole():
-    with pytest.raises(WarpFieldSpecError, match="component"):
+    with pytest.raises(WarpSZSpecError, match="component"):
         encode_tiles(field(), (16, 16, 16, 2), CFG)
 
 
 def test_bytes_match_zarr_chunks(tmp_path):
     zarr = pytest.importorskip("zarr")
-    from zarr_warpfield import WarpFieldCodec
+    from zarr_warpsz import WarpSZCodec
 
     u = field()
     path = tmp_path / "field.zarr"
@@ -147,7 +147,7 @@ def test_bytes_match_zarr_chunks(tmp_path):
         chunks=TILES,
         dtype="float32",
         fill_value=0.0,
-        serializer=WarpFieldCodec.from_config(CFG),
+        serializer=WarpSZCodec.from_config(CFG),
         compressors=None,
     )
     z[...] = u
@@ -171,7 +171,7 @@ LADDER = (0.25 / 8, 0.25 / 32, 0.25 / 128)
 @pytest.mark.parametrize("strategy", ["tight", "verbatim", "ladder"])
 @pytest.mark.parametrize("name", ["2d", "3d"])
 def test_jacobian_halo_has_no_violations_across_tiles(name, strategy):
-    from warpfield import JacobianConfig, jacobian, synth
+    from warpsz import JacobianConfig, jacobian, synth
 
     p = synth.preset(name, "small")
     u = np.asarray(p.full()[0], np.float32)
@@ -197,8 +197,8 @@ def test_jacobian_halo_has_no_violations_across_tiles(name, strategy):
 
 @pytest.mark.parametrize("dims", [2, 3])
 def test_jacobian_halo_on_chunk_face_adversary(dims):
-    from warpfield import JacobianConfig, jacobian
-    from warpfield.adversary import chunk_face_adversary
+    from warpsz import JacobianConfig, jacobian
+    from warpsz.adversary import chunk_face_adversary
 
     shape, chunks, h = (48,) * dims, (16,) * dims, 4.0
     u, labels, _ = chunk_face_adversary(shape, chunks, spacing=h, error_bound=0.25)

@@ -19,7 +19,7 @@ from pathlib import Path
 import zarr
 from make_field import OUT
 
-import zarr_warpfield  # noqa: F401
+import zarr_warpsz  # noqa: F401
 
 V14_CLAHE = "precomputed://gs://neuroglancer-fafb-data/fafb_v14/fafb_v14_clahe"
 V14_ORIG = "precomputed://gs://neuroglancer-fafb-data/fafb_v14/fafb_v14_orig"
@@ -75,7 +75,7 @@ def main():
     warp = f"zarr3://{a.base_url}/{a.name}.zarr/"
     # the center is in v14; the warped layers live in v14.1: q = p - u(p), roughly
     root = zarr.open_group(OUT / f"{a.name}.zarr", mode="r")
-    src = root.attrs["warpfield"]["source"]["region_16nm"]
+    src = (root.attrs.get("warpsz") or root.attrs["warpfield"])["source"]["region_16nm"]
     k = int(a.center[2]) - src["z"][0]
     j, i = int(a.center[1] / 4) - src["y"][0], int(a.center[0] / 4) - src["x"][0]
     u = root["s0"][:, k, j, i]  # (dz, dy, dx) nm
@@ -87,7 +87,7 @@ def main():
         [
             layer("v14 (unwarped)", V14_CLAHE, visible=False),
             layer("v14.1 (FlyWire render)", V141, visible=False),
-            layer("v14 warped to v14.1 (warpfield)", V14_CLAHE, warp=warp),
+            layer("v14 warped to v14.1 (warpsz)", V14_CLAHE, warp=warp),
         ],
         position,
         a.zoom,

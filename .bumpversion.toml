@@ -12,8 +12,8 @@ serialize = ["{major}.{minor}.{patch}"]
 pre_commit_hooks = [
   "uv lock",
   "cargo update --workspace --manifest-path rust/Cargo.toml",
-  "npm install --package-lock-only --prefix rust/warpfield-wasm/js",
-  "git add uv.lock rust/Cargo.lock rust/warpfield-wasm/js/package-lock.json",
+  "npm install --package-lock-only --prefix rust/warpsz-wasm/js",
+  "git add uv.lock rust/Cargo.lock rust/warpsz-wasm/js/package-lock.json",
 ]
 
 [[tool.bumpversion.files]]
@@ -27,7 +27,7 @@ search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "rust/warpfield-py/pyproject.toml"
+filename = "rust/warpsz-py/pyproject.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
@@ -37,7 +37,7 @@ search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "rust/warpfield-wasm/js/package.json"
+filename = "rust/warpsz-wasm/js/package.json"
 search = '"version": "{current_version}"'
 replace = '"version": "{new_version}"'
 

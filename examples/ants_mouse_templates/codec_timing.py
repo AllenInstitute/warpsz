@@ -6,7 +6,7 @@ then times, with the Rust backend:
 
 - single-thread encode and decode of every chunk (no I/O inside the timers);
 - decoding all chunks on N threads, as a reader would;
-- an end-to-end parallel encode of the whole field with `warpfield.tiles`,
+- an end-to-end parallel encode of the whole field with `warpsz.tiles`,
   including reading the zstd source.
 
     uv run python codec_timing.py OUT [--threads 14] [--schedule ALPHA BETA]
@@ -30,8 +30,8 @@ from pathlib import Path
 import numpy as np
 import zarr
 
-from warpfield import Config, core
-from warpfield.tiles import _padded, encode_tiles, iter_tiles, tile_slices
+from warpsz import Config, core
+from warpsz.tiles import _padded, encode_tiles, iter_tiles, tile_slices
 
 EPS = ("1um", "2.5um", "6.25um")
 
@@ -60,7 +60,7 @@ def main() -> None:
             meta = json.loads(
                 (a.out / f"{field}_warpfield-eps{e}.zarr" / "zarr.json").read_text()
             )
-            codec = next(c for c in meta["codecs"] if c["name"] == "warpfield")
+            codec = next(c for c in meta["codecs"] if c["name"] in ("warpsz", "warpfield"))
             cfgs[e] = Config.from_dict(codec["configuration"])
         n_chunks = 0
         t_read = 0.0

@@ -6,7 +6,7 @@
 Each <preset>.zarr group holds
 
     raw        float32 displacement field (zstd), the ground truth
-    warpfield  the same field through the warpfield codec (Jacobian guarantee on)
+    warpsz  the same field through the warpsz codec (Jacobian guarantee on)
     labels     uint8 discontinuity labels (see attributes["labels"])
 
 The generator is evaluated one write-region at a time from global
@@ -26,7 +26,7 @@ import numpy as np
 import zarr
 from zarr.codecs import ZstdCodec
 
-from zarr_warpfield import WarpFieldCodec, synth
+from zarr_warpsz import WarpSZCodec, synth
 
 
 def regions(shape, step):
@@ -53,7 +53,7 @@ def write(p: synth.Preset, out: Path, eps: float) -> None:
         labels={str(k): v for k, v in synth.LABELS.items()},
         displacement_units="image voxels; component c is along the c-th spatial axis",
     )
-    codec = WarpFieldCodec(
+    codec = WarpSZCodec(
         axis_roles=p.axis_roles,
         error_bound=eps,
         jacobian={"grid_spacing": [p.spacing] * p.ks, "min_det": 0.1},
@@ -62,7 +62,7 @@ def write(p: synth.Preset, out: Path, eps: float) -> None:
         shape=p.shape, chunks=p.chunks, dtype="float32", fill_value=0.0, dimension_names=names
     )
     raw = root.create_array("raw", compressors=ZstdCodec(level=5), **kw)
-    wf = root.create_array("warpfield", serializer=codec, compressors=None, **kw)
+    wf = root.create_array("warpsz", serializer=codec, compressors=None, **kw)
     lab = root.create_array(
         "labels",
         shape=p.shape[:-1],
@@ -82,12 +82,12 @@ def write(p: synth.Preset, out: Path, eps: float) -> None:
     g = out / f"{p.name}.zarr"
     size = {
         k: sum(f.stat().st_size for f in (g / k).rglob("*") if f.is_file())
-        for k in ("raw", "warpfield")
+        for k in ("raw", "warpsz")
     }
     n = 4 * int(np.prod(p.shape))
     print(
         f"{p.name}: wrote {g}  shape {p.shape} chunks {p.chunks}  "
-        f"raw+zstd {n / size['raw']:.1f}x  warpfield {n / size['warpfield']:.1f}x"
+        f"raw+zstd {n / size['raw']:.1f}x  warpsz {n / size['warpsz']:.1f}x"
     )
 
 

@@ -20,7 +20,7 @@ EM layers in Neuroglancer.
 - OUT/placement.json: L and the conventions, for building viewer states.
 
 The landmarks only constrain minnie65; over minnie35 T extrapolates, which is
-recorded in attributes.warpfield.support and reported separately.
+recorded in attributes.warpsz.support and reported separately.
 
 The phase3 transform is not continuous: its ChunkedModel stages are independent
 affines over slabs along x, so T jumps (median 7 um, up to 38 um) on 22
@@ -291,7 +291,7 @@ def check_decoded(field_path, origin, h, co, L, rng):
     import zarr
     from scipy import ndimage
 
-    import zarr_warpfield  # noqa: F401
+    import zarr_warpsz  # noqa: F401
 
     u = zarr.open_array(field_path / "s0", mode="r")[...]  # (3, k, j, i), small
     out = {}

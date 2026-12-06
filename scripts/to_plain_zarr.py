@@ -1,10 +1,10 @@
-"""Copy a warpfield OME-Zarr store (a field or a whole scene) to a plain
-OME-Zarr: every array that uses the warpfield codec is decoded and written
+"""Copy a warpsz OME-Zarr store (a field or a whole scene) to a plain
+OME-Zarr: every array that uses the warpsz codec is decoded and written
 again with an ordinary lossless codec; everything else (group metadata, other
 arrays, the scene's bijection) is copied as it is. Chunk by chunk, never the
 whole array.
 
-The result needs no warpfield decoder: any zarr v3 reader, and Neuroglancer's
+The result needs no warpsz decoder: any zarr v3 reader, and Neuroglancer's
 "warp" option, read it as a regular float32 array. It holds the decoded values
 (within the store's error bound of the original field), losslessly.
 
@@ -40,7 +40,7 @@ def plain_codecs(name: str, level: int | None, itemsize: int):
 def copy_array(src: Path, dst: Path, codec: str, level: int | None) -> None:
     meta = json.loads((src / "zarr.json").read_text())
     names = [c["name"] for c in meta.get("codecs", [])]
-    if "warpfield" not in names:
+    if not {"warpsz", "warpfield"} & set(names):
         shutil.copytree(src, dst, dirs_exist_ok=True)
         return
     a = zarr.open_array(str(src), mode="r")

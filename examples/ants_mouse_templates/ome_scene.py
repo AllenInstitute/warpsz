@@ -97,7 +97,7 @@ def upgrade_field(field: Path) -> None:
             if ax.get("type") == "channel":
                 ax.clear()
                 ax.update({"name": "c", "type": "displacement", "discrete": True})
-    attrs["warpfield"] = {
+    attrs["warpsz"] = {
         "version": "0.2",
         "error_bound": old["error_bound"],
         "levels": [

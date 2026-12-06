@@ -1,8 +1,8 @@
-"""warpfield vs SPERR, SZ3, HPEZ and QPET-HPEZ on displacement fields.
+"""warpsz vs SPERR, SZ3, HPEZ and QPET-HPEZ on displacement fields.
 
     uv run python scripts/bench_external.py prepare DATA \\
         [--ants-lossless STORE] [--microns FIELD.npy]
-    uv run python scripts/bench_external.py run DATA ants microns synth3d [--only warpfield]
+    uv run python scripts/bench_external.py run DATA ants microns synth3d [--only warpsz]
 
 All codecs run single-threaded at the same absolute bound per component.
 `results.json` in DATA keeps every row; `--only PREFIX` reruns just the codecs
@@ -15,7 +15,7 @@ component for the command-line codecs, and DATA/meta.json):
   (examples/ants_mouse_templates, `<field>_zstd19-lossless.zarr` from verify.py).
 - microns: the forward MICrONS field as sampled by
   examples/microns_coreg/make_fields.py, before encoding (any .npy works).
-- synth3d: `warpfield.synth.preset("3d", "full")`.
+- synth3d: `warpsz.synth.preset("3d", "full")`.
 
 The other codecs, built single-threaded (paths can be overridden with the
 SPERR3D, HPEZ, HPEZ_VEC and QPET_QOI_CONFIG environment variables):
@@ -41,7 +41,7 @@ from pathlib import Path
 
 import numpy as np
 
-from warpfield import Config, JacobianConfig, jacobian
+from warpsz import Config, JacobianConfig, jacobian
 
 TOOLS = Path(os.environ.get("BENCH_TOOLS", "."))
 SPERR = Path(os.environ.get("SPERR3D", TOOLS / "sperr/build/bin/sperr3d"))
@@ -98,13 +98,13 @@ def metrics(u, dec, eps, spacing, d0, seam_tile):
     }
 
 
-def bench_warpfield(u, eps, spacing, *, jac=True, whole=False, level=19, tile=None):
-    """warpfield, tile by tile (64^3 x 3, or the whole array as one tile)."""
+def bench_warpsz(u, eps, spacing, *, jac=True, whole=False, level=19, tile=None):
+    """warpsz, tile by tile (64^3 x 3, or the whole array as one tile)."""
     import json as _json
 
-    import warpfield_rs
+    import warpsz_rs
 
-    from warpfield.tiles import _padded, iter_tiles, tile_slices
+    from warpsz.tiles import _padded, iter_tiles, tile_slices
 
     cfg = Config(
         ("spatial", "spatial", "spatial", "component"),
@@ -119,14 +119,14 @@ def bench_warpfield(u, eps, spacing, *, jac=True, whole=False, level=19, tile=No
     for index in iter_tiles(u.shape, tile):
         blk = _padded(np.ascontiguousarray(u[tile_slices(index, u.shape, tile)]), tile, 0.0)
         t0 = time.perf_counter()
-        bufs[index] = warpfield_rs.encode(blk, cj, zstd_level=level)[0]
+        bufs[index] = warpsz_rs.encode(blk, cj, zstd_level=level)[0]
         te += time.perf_counter() - t0
     dec = np.empty_like(u)
     td = 0.0
     for index, buf in bufs.items():
         sl = tile_slices(index, u.shape, tile)
         t0 = time.perf_counter()
-        d = warpfield_rs.decode(buf, list(tile), "float32", cj)
+        d = warpsz_rs.decode(buf, list(tile), "float32", cj)
         td += time.perf_counter() - t0
         dec[sl] = d[tuple(slice(0, x.stop - x.start) for x in sl)]
     return sum(len(b) for b in bufs.values()), te, td, dec, None if whole else t
@@ -227,14 +227,14 @@ def bench_qpet(name, u, eps, tau, tmp):
     return int(u.nbytes / ratio), te, td, dec, None
 
 
-def bench_warpfield_tmp(u, eps, spacing, tmp, **kw):
-    return bench_warpfield(u, eps, spacing, **kw)
+def bench_warpsz_tmp(u, eps, spacing, tmp, **kw):
+    return bench_warpsz(u, eps, spacing, **kw)
 
 
 def prepare(a) -> None:
     import zarr
 
-    from warpfield import synth
+    from warpsz import synth
 
     a.data.mkdir(parents=True, exist_ok=True)
     meta_path = a.data / "meta.json"
@@ -278,11 +278,11 @@ def run_bench(a) -> None:
             sp = m["spacing"]
             # (label, function, positional arguments before the scratch directory, keywords)
             codecs = [
-                ("warpfield 64^3", bench_warpfield_tmp, (u, eps, sp), {}),
-                ("warpfield 64^3 zstd-3", bench_warpfield_tmp, (u, eps, sp), {"level": 3}),
-                ("warpfield 64^3 no-jac", bench_warpfield_tmp, (u, eps, sp), {"jac": False}),
-                ("warpfield 128^3", bench_warpfield_tmp, (u, eps, sp), {"tile": 128}),
-                ("warpfield whole", bench_warpfield_tmp, (u, eps, sp), {"whole": True}),
+                ("warpsz 64^3", bench_warpsz_tmp, (u, eps, sp), {}),
+                ("warpsz 64^3 zstd-3", bench_warpsz_tmp, (u, eps, sp), {"level": 3}),
+                ("warpsz 64^3 no-jac", bench_warpsz_tmp, (u, eps, sp), {"jac": False}),
+                ("warpsz 128^3", bench_warpsz_tmp, (u, eps, sp), {"tile": 128}),
+                ("warpsz whole", bench_warpsz_tmp, (u, eps, sp), {"whole": True}),
                 ("SPERR 256^3", bench_sperr, (name, u, eps, 256), {}),
                 ("SPERR 64^3", bench_sperr, (name, u, eps, 64), {}),
                 ("SZ3", bench_hpez, (name, u, eps, 0), {}),

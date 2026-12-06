@@ -4,7 +4,7 @@
 
 Codecs compared, all chunked with the preset's chunk shape:
 
-- warpfield      this codec (face bound eps/8, ENO, Jacobian guarantee min_det 0.1)
+- warpsz      this codec (face bound eps/8, ENO, Jacobian guarantee min_det 0.1)
 - no-jacobian    same without the Jacobian pass
 - baseline       same predictor/quantizer, but SZ3-style extrapolating boundary and
                  no face tightening: what a plain chunked error-bounded codec does
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from warpfield import Config, JacobianConfig, chunked, jacobian, seams, synth
+from warpsz import Config, JacobianConfig, chunked, jacobian, seams, synth
 
 MIN_DET = 0.1
 
@@ -71,7 +71,7 @@ def run(scale: str, eps_list, out_path: Path | None):
         mb = u.nbytes / 1e6
         for eps in eps_list:
             cands = {
-                "warpfield": Config(p.axis_roles, eps, jacobian=JacobianConfig(h, MIN_DET)),
+                "warpsz": Config(p.axis_roles, eps, jacobian=JacobianConfig(h, MIN_DET)),
                 "no-jacobian": Config(p.axis_roles, eps),
                 "baseline": Config(
                     p.axis_roles, eps, face_error_bound=eps, boundary="extrapolate"

@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from benchmark import MIN_DET
-from warpfield import Config, JacobianConfig, _backend, chunked, core, synth
+from warpsz import Config, JacobianConfig, _backend, chunked, core, synth
 
 
 def chunks_of(p, u):
@@ -40,13 +40,13 @@ def timed(f, items):
     return res, time.perf_counter() - t0
 
 
-JS = Path(__file__).resolve().parents[1] / "rust" / "warpfield-wasm" / "js"
+JS = Path(__file__).resolve().parents[1] / "rust" / "warpsz-wasm" / "js"
 
 
 def bench_preset(name, scale, threads, node):
     rows = []
     rs = _backend.rs
-    wasm = JS / "warpfield.wasm"
+    wasm = JS / "warpsz.wasm"
     p = synth.preset(name, scale)
     u, _ = p.full()
     blocks = chunks_of(p, u)

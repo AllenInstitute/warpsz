@@ -1,7 +1,7 @@
 """The JNI bindings (java/) must be bit-identical to the numpy reference.
 
 Needs a JDK (`java` on PATH, in $JAVA_HOME, or $JAVA), the native library built
-by `cargo build --release -p warpfield-jni` in rust/, and the compiled Java
+by `cargo build --release -p warpsz-jni` in rust/, and the compiled Java
 classes (`mvn test-compile` in java/; java/build_native.sh does both).
 """
 
@@ -15,8 +15,8 @@ import numpy as np
 import pytest
 
 from test_wasm import _cases
-from warpfield import core
-from warpfield import format as fmt
+from warpsz import core
+from warpsz import format as fmt
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA_DIR = ROOT / "java"
@@ -36,7 +36,7 @@ def _java():
 
 
 JAVA = _java()
-LIB = next(LIB_DIR.glob("*warpfield_jni.*"), None) if LIB_DIR.exists() else None
+LIB = next(LIB_DIR.glob("*warpsz_jni.*"), None) if LIB_DIR.exists() else None
 
 pytestmark = pytest.mark.skipif(
     not (JAVA and LIB and all(c.exists() for c in CLASSES)),
@@ -57,10 +57,10 @@ def test_java_matches_python(tmp_path):
     r = subprocess.run(
         [
             JAVA,
-            f"-Dwarpfield.library={LIB}",
+            f"-Dwarpsz.library={LIB}",
             "-cp",
             os.pathsep.join(str(c) for c in CLASSES),
-            "org.warpfield.CrossCheck",
+            "io.github.alleninstitute.warpsz.CrossCheck",
             str(tmp_path),
         ],
         capture_output=True,

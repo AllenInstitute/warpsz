@@ -5,7 +5,7 @@
 For every preset and a few representative 2D views (slices through the stack /
 time / z axes), writes PNGs to <out>/<preset>/ and a local index.html:
 
-  warp_<view>.png     test image; warped through the raw field; through warpfield;
+  warp_<view>.png     test image; warped through the raw field; through warpsz;
                       through the naive chunked baseline; through zfp. Zoomed crops at a
                       chunk corner near a crack, and difference images (codec - raw) on one
                       colour scale with the chunk grid overlaid.
@@ -33,7 +33,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy import ndimage  # noqa: E402
 
-from warpfield import Config, JacobianConfig, chunked, inverse, jacobian, synth  # noqa: E402
+from warpsz import Config, JacobianConfig, chunked, inverse, jacobian, synth  # noqa: E402
 
 LABEL_COLORS = {
     1: (0.90, 0.10, 0.10),  # slip crack
@@ -71,7 +71,7 @@ def zfp_roundtrip(u, chunks, eps):
 def run_codecs(p, u, eps):
     h = (p.spacing,) * p.ks
     cfgs = {
-        "warpfield": Config(p.axis_roles, eps, jacobian=JacobianConfig(h, 0.1)),
+        "warpsz": Config(p.axis_roles, eps, jacobian=JacobianConfig(h, 0.1)),
         "baseline": Config(p.axis_roles, eps, face_error_bound=eps, boundary="extrapolate"),
     }
     res = {}
@@ -277,7 +277,7 @@ def fig_warp(p, view, u, res, lab2d, outdir):
     fig.colorbar(im, ax=axs[2, -1], fraction=0.046, label="intensity difference")
     fig.suptitle(
         f"{p.name}: {title} — image pushed through each field (ε = "
-        f"{res['warpfield']['cfg'].error_bound} voxel)",
+        f"{res['warpsz']['cfg'].error_bound} voxel)",
         fontsize=12,
     )
     fig.tight_layout()
@@ -294,7 +294,7 @@ def fig_field(p, view, u, lab, res, d0, d1, outdir):
     name, title, idx = view
     f2 = _slice2d(p, u, idx)  # (Y, X, C)
     l2 = _slice2d(p, lab, idx)
-    cls = _slice2d(p, res["warpfield"]["classes"], idx).max(axis=-1)
+    cls = _slice2d(p, res["warpsz"]["classes"], idx).max(axis=-1)
     uy, ux = f2[..., -2], f2[..., -1]
     mag = np.hypot(uy, ux)
     hue = (np.arctan2(uy, ux) / (2 * np.pi)) % 1.0
@@ -366,7 +366,7 @@ def fig_field(p, view, u, lab, res, d0, d1, outdir):
     )
     a.legend(fontsize=7, loc="lower left")
     chunk_grid(a, p, 1, pax, color="0.4")
-    a.set_title("det J(warpfield) − det J(raw)")
+    a.set_title("det J(warpsz) − det J(raw)")
     a = axs[1, 2]
     gy = np.gradient(f2[..., -1], axis=0) / p.spacing
     gx = np.gradient(f2[..., -1], axis=1) / p.spacing
@@ -404,8 +404,8 @@ def _det_plane(p, d, idx):
 
 def fig_error(p, view, u, lab, res, outdir):
     name, title, idx = view
-    eps = res["warpfield"]["cfg"].error_bound
-    epsf = res["warpfield"]["cfg"].eps_face
+    eps = res["warpsz"]["cfg"].error_bound
+    epsf = res["warpsz"]["cfg"].eps_face
     pax = plane_axes_of(p)
     keys = list(res)
     fig = plt.figure(figsize=(5 * len(keys), 13.5))
@@ -483,7 +483,7 @@ def fig_stack(p, u, lab, res, outdir):
             sl[a] = u.shape[a] // 2
     sl = tuple(sl)
     raw = u[sl][..., -1]
-    dec = res["warpfield"]["decoded"][sl][..., -1]
+    dec = res["warpsz"]["decoded"][sl][..., -1]
     l2 = lab[sl]
     fig, axs = plt.subplots(1, 3, figsize=(15, 4.2))
     im = axs[0].imshow(raw, cmap="viridis", aspect="auto", interpolation="nearest")
@@ -499,7 +499,7 @@ def fig_stack(p, u, lab, res, outdir):
         e, cmap="RdBu_r", vmin=-0.25, vmax=0.25, aspect="auto", interpolation="nearest"
     )
     fig.colorbar(im, ax=axs[2], label="error")
-    axs[2].set_title("warpfield error")
+    axs[2].set_title("warpsz error")
     role = p.axis_roles[sa]
     for a in axs:
         a.set_ylabel(f"{'time' if p.ks == 3 else 'section'} index ({role})")
@@ -518,7 +518,7 @@ def fig_roundtrip(p, u, lab, res, outdir, idx=()):
         return None
     h = np.array([p.spacing] * 2)
     f_raw = (u[idx] if idx else u).astype(np.float64)
-    f_dec = res["warpfield"]["decoded"][idx] if idx else res["warpfield"]["decoded"]
+    f_dec = res["warpsz"]["decoded"][idx] if idx else res["warpsz"]["decoded"]
     f_dec = f_dec.astype(np.float64)
     v_hat, _ = inverse.invert(f_dec, h)
     v_hat = v_hat.astype(np.float64)
@@ -579,7 +579,7 @@ def main():
         ca = u.ndim - 1
         hh = (p.spacing,) * p.ks
         d0 = jacobian.det_jacobian(u, ca, p.spatial_axes, hh)
-        d1 = jacobian.det_jacobian(res["warpfield"]["decoded"], ca, p.spatial_axes, hh)
+        d1 = jacobian.det_jacobian(res["warpsz"]["decoded"], ca, p.spatial_axes, hh)
         entry = dict(
             preset=name,
             description=p.description,
@@ -616,10 +616,10 @@ def main():
         manifest.append(entry)
     (a.out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     html = [
-        "<!doctype html><meta charset=utf-8><title>warpfield gallery</title>",
+        "<!doctype html><meta charset=utf-8><title>warpsz gallery</title>",
         "<style>body{font-family:sans-serif;max-width:1400px;margin:auto}"
         "img{max-width:100%;border:1px solid #ccc;margin:6px 0}</style>",
-        "<h1>warpfield gallery</h1>",
+        "<h1>warpsz gallery</h1>",
     ]
     for e in manifest:
         html.append(

@@ -1,4 +1,4 @@
-"""Convert an ANTs displacement field (vector NIfTI) to a warpfield-compressed
+"""Convert an ANTs displacement field (vector NIfTI) to a warpsz-compressed
 zarr v3 array and back, slab by slab: peak memory is one slab of 64 planes.
 
 Storage layout
@@ -27,7 +27,7 @@ import numpy as np
 import zarr
 from streaming import RAS_TO_LPS, NiftiField, ZarrField
 
-from zarr_warpfield import WarpFieldCodec
+from zarr_warpsz import WarpSZCodec
 
 APPLIES = (
     "ANTs/ITK displacement field: resampling a moving image M into this field's space gives "
@@ -52,7 +52,7 @@ def to_zarr(
     if error_bound is None:
         z = zarr.create_array(out, compressors=zarr.codecs.ZstdCodec(level=19), **kw)
     else:
-        codec = WarpFieldCodec(
+        codec = WarpSZCodec(
             axis_roles=["spatial", "spatial", "spatial", "component"],
             error_bound=error_bound,
             jacobian={"grid_spacing": spacing, "min_det": min_det},

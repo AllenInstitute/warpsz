@@ -1,4 +1,4 @@
-// Displacement-field shader for a warpfield OME-Zarr image layer whose vector
+// Displacement-field shader for a warpsz OME-Zarr image layer whose vector
 // axis is a channel dimension ("c^"). Shows either
 //  - det J of x -> x + u(x), computed here from neighbouring voxels of the
 //    chunk (central differences inside the chunk, one-sided on chunk faces):

@@ -81,7 +81,7 @@ CAPTIONS = {
     "and chunk faces; and the seam detector — mean neighbour-to-neighbour error jump over the "
     "whole array at each x. A systematic seam is a spike at every dashed line.",
     "stack": "The field resliced across the stack/time axis: x-displacement, discontinuity "
-    "labels (misaligned sections are whole rows), and warpfield's error.",
+    "labels (misaligned sections are whole rows), and warpsz's error.",
     "roundtrip": "Image warped forward through the decoded field and back through the inverse "
     "computed from it. Bright pixels in the third panel are where no inverse exists (crack gaps "
     "and fold overlaps); the fourth uses the raw forward field and is bounded by the third "
@@ -98,17 +98,17 @@ def fmt_ratio(v):
 
 
 def zfp_matched(sweep: list[dict], names: list[str]) -> list[str]:
-    """zfp with its tolerance loosened until it spends warpfield's error budget."""
+    """zfp with its tolerance loosened until it spends warpsz's error budget."""
     out = [
         '<section id="zfp"><h2>zfp at matched error</h2>',
         "<p>zfp's <span class='mono'>tolerance</span> is a loose upper bound, so at "
-        "tolerance 0.25 it spends far less error than warpfield. Here the tolerance is raised "
-        "until zfp's <i>realised</i> error matches warpfield at ε = 0.25: first its maximum "
+        "tolerance 0.25 it spends far less error than warpsz. Here the tolerance is raised "
+        "until zfp's <i>realised</i> error matches warpsz at ε = 0.25: first its maximum "
         "error (the guarantee), then its RMS error (the typical error, where zfp is "
         "favoured because its errors are mostly tiny with rare large ones). "
         "zfp's tolerance only takes effect in powers of two.</p>",
         '<div class="scroll"><table><thead><tr><th class="l">preset</th>'
-        "<th>warpfield ratio</th><th>max / RMS err</th><th>seam</th><th>det J viol.</th>"
+        "<th>warpsz ratio</th><th>max / RMS err</th><th>seam</th><th>det J viol.</th>"
         "<th>zfp, same max err: tol</th><th>ratio</th><th>max / RMS err</th><th>seam</th>"
         "<th>det J viol.</th>"
         "<th>zfp, same RMS err: tol</th><th>ratio</th><th>max err</th><th>seam</th>"
@@ -116,7 +116,7 @@ def zfp_matched(sweep: list[dict], names: list[str]) -> list[str]:
     ]
     for name in names:
         rs = [r for r in sweep if r["preset"] == name]
-        w = next((r for r in rs if r["codec"] == "warpfield" and r["knob"] == 0.25), None)
+        w = next((r for r in rs if r["codec"] == "warpsz" and r["knob"] == 0.25), None)
         z = [r for r in rs if r["codec"] == "zfp"]
         if not w or not z:
             continue
@@ -156,7 +156,7 @@ def build(gallery: Path, bench: Path, sweep_path: Path | None = None) -> Path:
     )
     e = html.escape
     out = [
-        "<title>warpfield codec gallery</title>",
+        "<title>warpsz codec gallery</title>",
         '<meta name="claude:viewport-fit-sides" content="cover">',
         '<link rel="preconnect" href="https://fonts.googleapis.com">',
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:'
@@ -165,7 +165,7 @@ def build(gallery: Path, bench: Path, sweep_path: Path | None = None) -> Path:
         '<main class="wrap">',
         "<header style='display:grid;gap:10px'>",
         '<span class="eyebrow">zarr extension draft · experimental</span>',
-        "<h1>warpfield: error-bounded, seam-free compression of alignment fields</h1>",
+        "<h1>warpsz: error-bounded, seam-free compression of alignment fields</h1>",
         '<p class="lede">Synthetic registration fields with tears, folds (true jumps), steep bands and '
         "misaligned sections, compressed chunk by chunk and used to warp a test image. Every "
         "decoded sample is within ε of the original; chunk faces are coded at ε/4 so chunk "
@@ -183,21 +183,21 @@ def build(gallery: Path, bench: Path, sweep_path: Path | None = None) -> Path:
             "<p>Ratios are raw float32 bytes over stored bytes, all codecs chunked identically. "
             "Seam ratio is the mean error jump across chunk faces divided by the mean jump "
             "inside chunks (1 = invisible). Jacobian violations count cells whose det J fell "
-            "below 0.1 or changed sign; those left by warpfield all straddle a chunk face.</p>"
+            "below 0.1 or changed sign; those left by warpsz all straddle a chunk face.</p>"
         )
         out.append('<div class="scroll"><table><thead><tr><th class="l">preset</th>')
-        codecs = ["warpfield", "baseline", "zfp"]
+        codecs = ["warpsz", "baseline", "zfp"]
         for c in codecs:
             out.append(f"<th>{c} ratio</th>")
         out.append(
-            "<th>warpfield max err</th><th>warpfield seam</th><th>baseline seam</th>"
-            "<th>warpfield det J viol.</th><th>no-Jacobian det J viol.</th></tr></thead><tbody>"
+            "<th>warpsz max err</th><th>warpsz seam</th><th>baseline seam</th>"
+            "<th>warpsz det J viol.</th><th>no-Jacobian det J viol.</th></tr></thead><tbody>"
         )
         for m in man:
             by = {r["codec"]: r for r in s if r["preset"] == m["preset"]}
-            if "warpfield" not in by:
+            if "warpsz" not in by:
                 continue
-            w = by["warpfield"]
+            w = by["warpsz"]
             cells = [f'<td class="l"><a href="#{e(m["preset"])}">{e(m["preset"])}</a></td>']
             for c in codecs:
                 cells.append(f"<td>{fmt_ratio(by[c]['ratio']) if c in by else '–'}</td>")
@@ -217,7 +217,7 @@ def build(gallery: Path, bench: Path, sweep_path: Path | None = None) -> Path:
     out.append(
         "<section><h2>Reading the figures</h2><div class='legend'>"
         "<div><b>raw field</b><p>ground truth</p></div>"
-        "<div><b>warpfield</b><p>this codec: ε = 0.25, faces ε/4, ENO, det J ≥ 0.1 kept</p></div>"
+        "<div><b>warpsz</b><p>this codec: ε = 0.25, faces ε/4, ENO, det J ≥ 0.1 kept</p></div>"
         "<div><b>baseline</b><p>same predictor and quantizer without face classes, SZ3-style "
         "extrapolation at chunk edges</p></div>"
         "<div><b>zfp</b><p>zfp fixed-accuracy, tolerance ε, per chunk and component</p></div>"
@@ -299,7 +299,7 @@ def build(gallery: Path, bench: Path, sweep_path: Path | None = None) -> Path:
                 elif isinstance(v, float):
                     v = f"{v:.3f}" if v < 10 else f"{v:.1f}"
                 tds.append(f"<td class='{'l' if i < 3 else ''}'>{e(str(v))}</td>")
-            cls = " class='wf'" if r["codec"] == "warpfield" else ""
+            cls = " class='wf'" if r["codec"] == "warpsz" else ""
             out.append(f"<tr{cls}>" + "".join(tds) + "</tr>")
         out.append("</tbody></table></div></section>")
     out.append("</main>")

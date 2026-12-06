@@ -1,4 +1,4 @@
-"""Chunked access to ANTs displacement fields (NIfTI or warpfield-zarr) and
+"""Chunked access to ANTs displacement fields (NIfTI or warpsz-zarr) and
 slab-by-slab warping, so nothing is ever loaded whole.
 
 Conventions (ANTs / ITK):

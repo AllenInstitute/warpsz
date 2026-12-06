@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from warpfield import Config, JacobianConfig, WarpFieldSpecError, decode, encode, huffman
-from warpfield import format as fmt
-from warpfield.core import TUNE_CANDIDATES, VERBATIM
+from warpsz import Config, JacobianConfig, WarpSZSpecError, decode, encode, huffman
+from warpsz import format as fmt
+from warpsz.core import TUNE_CANDIDATES, VERBATIM
 
 S2 = ("spatial", "spatial", "component")
 
@@ -102,7 +102,7 @@ def test_schedule_keeps_bounds(schedule):
 
 @pytest.mark.parametrize("bad", [(0.9, 2.0), (1.5, 0.5), (float("nan"), 2.0)])
 def test_schedule_rejects_bad_values(bad):
-    with pytest.raises(WarpFieldSpecError):
+    with pytest.raises(WarpSZSpecError):
         encode(step_field(), Config(S2, 0.25), schedule=bad)
 
 
@@ -113,7 +113,7 @@ def test_huffman_roundtrip_and_errors():
     buf = huffman.encode(q)
     np.testing.assert_array_equal(huffman.decode(buf, q.size), q)
     np.testing.assert_array_equal(huffman.decode(huffman.encode(q[:0]), 0), q[:0])
-    with pytest.raises(fmt.WarpFieldFormatError):
+    with pytest.raises(fmt.WarpSZFormatError):
         huffman.decode(buf[:20], q.size)
 
 
@@ -171,7 +171,7 @@ def test_extrapolate_baseline_is_bounded():
 
 def test_jacobian_promotes_samples():
     # A one-cell compression ramp (det ~ 0.2) that the default bound can fold.
-    from warpfield.jacobian import det_jacobian, violations
+    from warpsz.jacobian import det_jacobian, violations
 
     rng = np.random.default_rng(3)
     y, x = np.mgrid[0:64, 0:64].astype(np.float64)
@@ -189,7 +189,7 @@ def test_jacobian_promotes_samples():
 
 
 def test_tight_ladder_promotes_through_tiers():
-    from warpfield.jacobian import det_jacobian, violations
+    from warpsz.jacobian import det_jacobian, violations
 
     # a ramp to det J ~ 0.13, just above min_det: the first tier is not
     # enough at its corners, so one tier needs verbatim samples
@@ -242,22 +242,22 @@ def test_tight_ladder_promotes_through_tiers():
     ],
 )
 def test_config_rejections(kw):
-    with pytest.raises(WarpFieldSpecError):
+    with pytest.raises(WarpSZSpecError):
         Config(**kw)
 
 
 def test_rank_mismatch():
-    with pytest.raises(WarpFieldSpecError):
+    with pytest.raises(WarpSZSpecError):
         encode(np.zeros((4, 4), np.float32), Config(S2))
 
 
 def test_rejects_integer_data():
-    with pytest.raises(WarpFieldSpecError):
+    with pytest.raises(WarpSZSpecError):
         encode(np.zeros((4, 4, 2), np.int32), Config(S2))
 
 
 def test_bad_magic():
-    with pytest.raises(fmt.WarpFieldFormatError):
+    with pytest.raises(fmt.WarpSZFormatError):
         decode(b"XXXX" + bytes(100), (4, 4, 2), np.float32, Config(S2))
 
 

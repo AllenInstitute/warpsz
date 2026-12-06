@@ -1,0 +1,15 @@
+[package]
+name = "warpsz-jni"
+description = "JNI bindings for the warpsz codec (Java class io.github.alleninstitute.warpsz.WarpSZ)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "warpsz_jni"
+crate-type = ["cdylib"]
+
+[dependencies]
+warpsz = { path = "../warpsz" }
+jni = "0.21"
